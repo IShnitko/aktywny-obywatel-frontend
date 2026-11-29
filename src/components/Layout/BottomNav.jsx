@@ -1,4 +1,5 @@
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useLanguage } from '../../i18n/LanguageContext';
 import {
     Paper, BottomNavigation, BottomNavigationAction, Badge, Box,
 } from '@mui/material';
@@ -9,13 +10,7 @@ import BookmarkIcon from '@mui/icons-material/BookmarkBorderOutlined';
 import MenuIcon from '@mui/icons-material/MenuOutlined';
 
 // Mapowanie zakładki -> ścieżka. Kluczowe: kolejność jak na screenach.
-const TABS = [
-    { value: '/',                  label: 'Dom',       icon: <HomeIcon /> },
-    { value: '/aplikacje',         label: 'Aplikacje', icon: <AppsIcon /> },
-    { value: '/tematy',            label: 'Tematy',    icon: <TopicIcon /> },
-    { value: '/ulubione',          label: 'Ulubione',  icon: <BookmarkIcon /> },
-    { value: '/wiecej',            label: 'Więcej',    icon: <MenuIcon />, badge: 69 },
-];
+// Etykiety w aktualnym języku (PL/EN/RU) — patrz useLanguage.
 
 // Które ścieżki "mapują się" na którą zakładkę (żeby np. /nowe-zgloszenie nie gasiło zakładki Dom)
 const pathToTab = (pathname) => {
@@ -30,7 +25,16 @@ const pathToTab = (pathname) => {
 const BottomNav = () => {
     const navigate = useNavigate();
     const { pathname } = useLocation();
+    const { t } = useLanguage();
     const value = pathToTab(pathname);
+
+    const TABS = [
+        { value: '/',                  label: t('bottomNav.home'),       icon: <HomeIcon /> },
+        { value: '/aplikacje',         label: t('bottomNav.apps'),       icon: <AppsIcon /> },
+        { value: '/tematy',            label: t('bottomNav.topics'),     icon: <TopicIcon /> },
+        { value: '/ulubione',          label: t('bottomNav.favorites'),  icon: <BookmarkIcon /> },
+        { value: '/wiecej',            label: t('bottomNav.more'),       icon: <MenuIcon />, badge: 69 },
+    ];
 
     return (
         <Paper

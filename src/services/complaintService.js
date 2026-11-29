@@ -305,4 +305,17 @@ export const complaintService = {
         }
         await api.post(`/api/complaints/${id}/views`);
     },
+
+    /**
+     * Potwierdzenie / odwołanie pilności zgłoszenia („Potwierdzam, że to pilne”).
+     * Zwraca { urgent, votes, confirmedByMe } z backendu.
+     */
+    async setUrgentConfirmation(id, confirmed) {
+        if (USE_MOCK) {
+            await delay(150);
+            return { urgent: confirmed, votes: confirmed ? 1 : 0, confirmedByMe: confirmed };
+        }
+        const { data } = await api.post(`/api/complaints/${id}/urgent`, { confirmed });
+        return data;
+    },
 };

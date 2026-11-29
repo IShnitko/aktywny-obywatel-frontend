@@ -2,15 +2,85 @@
   box-sizing: border-box;
 }
 
+/* ==========================================================================
+   Aktywny Obywatel — Design Tokens
+   Paleta: Soft Turquoise & Deep Navy (portal mieszkańca Wrocławia)
+   ========================================================================== */
+:root {
+  /* Tła */
+  --bg-primary: #F0F9FA;
+  --bg-secondary: #E0F2F1;
+  --bg-hero-gradient: linear-gradient(135deg, #CCFBF1 0%, #E0F2FE 50%, #F0F9FA 100%);
+
+  /* Akcenty */
+  --accent-turquoise: #14B8A6;
+  --accent-turquoise-hover: #0D9488;
+  --accent-light: #2DD4BF;
+  --accent-soft: rgba(20, 184, 166, 0.12);
+
+  /* Tekst */
+  --text-primary: #0F172A;
+  --text-navy: #1E3A8A;
+  --text-secondary: #475569;
+
+  /* Powierzchnie */
+  --surface-white: #FFFFFF;
+  --navy-deep: #0F172A;
+
+  /* Cienie */
+  --shadow-card: 0 10px 30px -5px rgba(15, 23, 42, 0.06);
+  --shadow-card-hover: 0 18px 44px -10px rgba(15, 23, 42, 0.14);
+  --shadow-cta: 0 12px 28px -6px rgba(20, 184, 166, 0.45);
+  --shadow-nav: 0 4px 24px -4px rgba(15, 23, 42, 0.08);
+
+  /* Promienie */
+  --radius-md: 12px;
+  --radius-card: 16px;
+  --radius-xl: 24px;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   margin: 0;
-  font-family: 'Roboto', system-ui, sans-serif;
+  font-family: 'Inter', 'Segoe UI', 'Roboto', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
 }
 
 #root {
   min-height: 100vh;
+}
+
+/* Sekcje landing page'a — odstęp na sticky header przy przewijaniu do kotwic */
+section[id] {
+  scroll-margin-top: 96px;
+}
+
+::selection {
+  background: #99F6E4;
+  color: var(--text-primary);
+}
+
+/* Delikatny scrollbar w kolorach portalu */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-primary);
+}
+::-webkit-scrollbar-thumb {
+  background: #99F6E4;
+  border-radius: 999px;
+  border: 2px solid var(--bg-primary);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-light);
 }
 
 /* Custom map tooltip */
@@ -23,6 +93,23 @@ body {
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+/* ==========================================================================
+   Fix siatki (szwów) między kafelkami Leaflet:
+   globalne `img { max-width: 100% }` + ułamkowy scaling zoomu powodują
+   1px przerwy między kwadratami 256px. Wymuszamy pełny rozmiar i
+   transparentną obwódkę, która maskuje antyaliasing na krawędziach.
+   ========================================================================== */
+.leaflet-container img.leaflet-tile {
+  max-width: none !important;
+  max-height: none !important;
+  width: 256.5px !important;
+  height: 256.5px !important;
+  outline: 1px solid transparent;
+}
+.leaflet-container .leaflet-tile {
+  will-change: transform;
 }
 
 .custom-tooltip {
@@ -44,4 +131,144 @@ body {
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.18);
   white-space: nowrap;
   animation: slideUp 0.25s ease-out forwards;
+}
+
+/* Spin dla wskaźnika geolokalizacji na mapie */
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Pulsujący badge „PILNE” — czerwono-ambrowe przypomnienie o pilności */
+@keyframes urgentPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.12);
+    transform: scale(1.04);
+  }
+}
+
+/* Pływający, „żywy” marker na mapie */
+@keyframes markerFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+/* ==========================================================================
+   Rytm wizualny stron: wejście kart, tła sekcji, plamy gradientowe.
+   Wszystkie animacje są kosmetyczne (150–300ms) i wyłączone dla
+   użytkowników z prefers-reduced-motion (patrz blok na końcu pliku).
+   ========================================================================== */
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Wejście karty — opóźnienie kaskadowe ustawiane inline: --ao-delay: 40ms * i */
+.ao-fade-up {
+  animation: fadeInUp 0.3s ease-out both;
+  animation-delay: var(--ao-delay, 0ms);
+}
+
+/* Delikatny punktowy wzór tła — barely-visible turkusowe kropki */
+.ao-dot-pattern {
+  background-image: radial-gradient(rgba(20, 184, 166, 0.14) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+}
+
+/* Miękka gradientowa „plama” na tle sekcji (oznacza pozycję relative) */
+.ao-section-decor {
+  position: relative;
+  overflow: hidden;
+}
+.ao-section-decor::before {
+  content: '';
+  position: absolute;
+  width: 420px;
+  height: 420px;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: 0.5;
+  pointer-events: none;
+  top: -180px;
+  right: -120px;
+  background: radial-gradient(circle, rgba(45, 212, 191, 0.35) 0%, rgba(45, 212, 191, 0) 70%);
+}
+.ao-section-decor::after {
+  content: '';
+  position: absolute;
+  width: 360px;
+  height: 360px;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: 0.4;
+  pointer-events: none;
+  bottom: -170px;
+  left: -110px;
+  background: radial-gradient(circle, rgba(30, 58, 138, 0.28) 0%, rgba(30, 58, 138, 0) 70%);
+}
+
+/* Cel kotwicy (chipy nawigacyjne na stronie zgłoszenia) */
+.ao-anchor {
+  scroll-margin-top: 96px;
+}
+
+/* ==========================================================================
+   Dostępność ruchu: użytkownicy z prefers-reduced-motion nie dostają
+   kaskadowych wejść, pulsów ani pływających markerów.
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .ao-fade-up {
+    animation: none;
+  }
+  .ao-dot-pattern,
+  .ao-section-decor::before,
+  .ao-section-decor::after {
+    transition: none;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Karuzela zgłoszeń: gładki snap + stylowy poziomy scrollbar */
+.ao-carousel {
+  scroll-behavior: smooth;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent-turquoise) rgba(15, 23, 42, 0.06);
+}
+.ao-carousel::-webkit-scrollbar {
+  height: 8px;
+  display: block;
+}
+.ao-carousel::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.05);
+  border-radius: 999px;
+  margin: 0 24px;
+}
+.ao-carousel::-webkit-scrollbar-thumb {
+  background: linear-gradient(90deg, #2DD4BF, #14B8A6);
+  border-radius: 999px;
+  border: none;
+}
+.ao-carousel::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-turquoise-hover);
+}
+.ao-carousel .ao-carousel-card {
+  scroll-snap-align: start;
 }

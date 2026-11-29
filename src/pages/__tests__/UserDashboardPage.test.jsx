@@ -13,6 +13,7 @@ vi.mock('../../context/AuthContext', () => ({
 vi.mock('../../services/complaintService', () => ({
     complaintService: {
         getAll: vi.fn(),
+        getUserReports: vi.fn(),
     },
 }));
 
@@ -40,7 +41,9 @@ describe('UserDashboardPage Tests', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         useAuth.mockReturnValue({ user: mockUser });
-        complaintService.getAll.mockResolvedValue(mockComplaints);
+        // Strona pobiera zgłoszenia przez getUserReports i czyta data.content (PagedResponseDto)
+        complaintService.getUserReports.mockResolvedValue({ content: mockComplaints, totalElements: mockComplaints.length });
+        complaintService.getAll.mockResolvedValue({ content: mockComplaints, totalElements: mockComplaints.length });
     });
 
     it('renders user info and filtered user complaints correctly', async () => {

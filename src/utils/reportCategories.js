@@ -1,12 +1,12 @@
 export const CATEGORIES = [
-    { id: 'road',         label: 'Drogi i chodniki',     color: '#E53935', emoji: '🛣️' },
-    { id: 'lighting',     label: 'Oświetlenie',           color: '#FB8C00', emoji: '💡' },
-    { id: 'greenery',     label: 'Zieleń i drzewa',       color: '#43A047', emoji: '🌳' },
-    { id: 'waste',        label: 'Odpady i czystość',     color: '#8E24AA', emoji: '🗑️' },
-    { id: 'water',        label: 'Woda i kanalizacja',    color: '#1E88E5', emoji: '💧' },
-    { id: 'transport',    label: 'Transport publiczny',   color: '#00ACC1', emoji: '🚌' },
-    { id: 'safety',       label: 'Bezpieczeństwo',        color: '#F4511E', emoji: '⚠️' },
-    { id: 'other',        label: 'Inne',                  color: '#757575', emoji: '📋' },
+    { id: 'road',         label: 'Drogi i chodniki',     color: '#E53935' },
+    { id: 'lighting',     label: 'Oświetlenie',           color: '#FB8C00' },
+    { id: 'greenery',     label: 'Zieleń i drzewa',       color: '#43A047' },
+    { id: 'waste',        label: 'Odpady i czystość',     color: '#8E24AA' },
+    { id: 'water',        label: 'Woda i kanalizacja',    color: '#1E88E5' },
+    { id: 'transport',    label: 'Transport publiczny',   color: '#00ACC1' },
+    { id: 'safety',       label: 'Bezpieczeństwo',        color: '#F4511E' },
+    { id: 'other',        label: 'Inne',                  color: '#757575' },
 ];
 
 export const STATUS_CONFIG = {

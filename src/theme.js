@@ -1,47 +1,47 @@
 import { createTheme } from '@mui/material/styles';
 
-// Paleta inspirowana aplikacjami typu "Nasz Gorod" / civic apps —
-// czysto, niebiesko-fioletowo, bardzo mobilnie.
+// Paleta "Soft Turquoise & Deep Navy" — nowoczesny portal miejski.
+// Tokeny źródłowe: src/index.css (:root). Kolory są z nimi zestrojone.
 const theme = createTheme({
     palette: {
         mode: 'light',
         primary: {
-            main: '#5B5FED',     // indigo/violet — główny accent
-            light: '#7A7DF2',
-            dark: '#4246C9',
+            main: '#14B8A6',     // turkus — główny accent (przyciski, linki, stany aktywne)
+            light: '#2DD4BF',
+            dark: '#0D9488',
             contrastText: '#FFFFFF',
         },
         secondary: {
-            main: '#1F2937',     // ciemny grafit — drugorzędny tekst/ikony
-            light: '#374151',
-            dark: '#111827',
+            main: '#1E3A8A',     // głęboki granat — drugorzędny accent
+            light: '#3B5BC4',
+            dark: '#152B66',
         },
         background: {
-            default: '#F4F5F7',  // delikatna szarość tła
+            default: '#F0F9FA',  // bardzo jasny miętowo-turkusowy bg strony
             paper: '#FFFFFF',
         },
-        success: { main: '#16A34A' },  // zielony checkmark przy "Problem naprawiony"
+        success: { main: '#10B981' },
         warning: { main: '#F59E0B' },
         error:   { main: '#EF4444' },
-        info:    { main: '#3B82F6' },
+        info:    { main: '#0EA5E9' },
         text: {
-            primary:   '#111827',
-            secondary: '#6B7280',
-            disabled:  '#9CA3AF',
+            primary:   '#0F172A',  // głęboki granat zamiast czerni
+            secondary: '#475569',  // przygaszony szaro-granatowy
+            disabled:  '#94A3B8',
         },
-        divider: 'rgba(17, 24, 39, 0.08)',
+        divider: 'rgba(15, 23, 42, 0.08)',
     },
     typography: {
         fontFamily: '"Inter", "Segoe UI", "Roboto", "Helvetica", "Arial", sans-serif',
-        h1: { fontWeight: 700, fontSize: '2rem',    letterSpacing: '-0.01em' },
-        h2: { fontWeight: 700, fontSize: '1.625rem', letterSpacing: '-0.01em' },
-        h3: { fontWeight: 700, fontSize: '1.375rem' },
-        h4: { fontWeight: 700, fontSize: '1.125rem' },
-        h5: { fontWeight: 600, fontSize: '1rem' },
+        h1: { fontWeight: 800, fontSize: '2.5rem',   letterSpacing: '-0.02em' },
+        h2: { fontWeight: 800, fontSize: '2rem',     letterSpacing: '-0.02em' },
+        h3: { fontWeight: 700, fontSize: '1.5rem',   letterSpacing: '-0.01em' },
+        h4: { fontWeight: 700, fontSize: '1.25rem' },
+        h5: { fontWeight: 600, fontSize: '1.0625rem' },
         h6: { fontWeight: 600, fontSize: '0.9375rem' },
         subtitle1: { fontWeight: 600 },
-        body1: { fontSize: '0.9375rem', lineHeight: 1.5 },
-        body2: { fontSize: '0.8125rem', lineHeight: 1.45 },
+        body1: { fontSize: '0.9375rem', lineHeight: 1.6 },
+        body2: { fontSize: '0.8125rem', lineHeight: 1.5 },
         button: { fontWeight: 600, letterSpacing: 0 },
     },
     shape: {
@@ -58,11 +58,14 @@ const theme = createTheme({
                     padding: '10px 20px',
                 },
                 sizeLarge: {
-                    padding: '14px 24px',
+                    padding: '14px 26px',
                     fontSize: '1rem',
                 },
                 containedPrimary: {
-                    '&:hover': { backgroundColor: '#4246C9' },
+                    '&:hover': { backgroundColor: '#0D9488' },
+                },
+                containedSecondary: {
+                    '&:hover': { backgroundColor: '#152B66' },
                 },
             },
         },
@@ -70,8 +73,8 @@ const theme = createTheme({
             styleOverrides: {
                 root: {
                     borderRadius: 16,
-                    boxShadow: '0 1px 3px rgba(17,24,39,0.06), 0 1px 2px rgba(17,24,39,0.04)',
-                    border: '1px solid rgba(17, 24, 39, 0.06)',
+                    boxShadow: '0 10px 30px -5px rgba(15, 23, 42, 0.06)',
+                    border: '1px solid rgba(15, 23, 42, 0.06)',
                 },
             },
         },
@@ -84,9 +87,10 @@ const theme = createTheme({
             defaultProps: { elevation: 0, color: 'inherit' },
             styleOverrides: {
                 root: {
-                    backgroundColor: '#FFFFFF',
-                    borderBottom: '1px solid rgba(17, 24, 39, 0.06)',
-                    color: '#111827',
+                    backgroundColor: 'rgba(255, 255, 255, 0.85)',
+                    backdropFilter: 'blur(14px)',
+                    borderBottom: '1px solid rgba(15, 23, 42, 0.06)',
+                    color: '#0F172A',
                 },
             },
         },
@@ -94,7 +98,7 @@ const theme = createTheme({
             styleOverrides: {
                 root: {
                     height: 68,
-                    borderTop: '1px solid rgba(17, 24, 39, 0.06)',
+                    borderTop: '1px solid rgba(15, 23, 42, 0.06)',
                     backgroundColor: '#FFFFFF',
                 },
             },
@@ -102,8 +106,8 @@ const theme = createTheme({
         MuiBottomNavigationAction: {
             styleOverrides: {
                 root: {
-                    color: '#9CA3AF',
-                    '&.Mui-selected': { color: '#5B5FED' },
+                    color: '#94A3B8',
+                    '&.Mui-selected': { color: '#0D9488' },
                     minWidth: 0,
                     padding: '6px 8px',
                 },
@@ -131,6 +135,9 @@ const theme = createTheme({
                     backgroundColor: '#FFFFFF',
                 },
             },
+        },
+        MuiLink: {
+            defaultProps: { underline: 'hover' },
         },
     },
 });

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import {
     Container, Box, Button, Typography, CircularProgress, AppBar, Toolbar, IconButton,
     MobileStepper, Paper,
@@ -26,6 +26,7 @@ const INITIAL_FORM = {
     title: '',          // Wybrany dokładny temat zgłoszenia (np. 'Dziury w drodze...')
     description: '',
     photos: [],
+    urgent: false,      // Flaga pilności — realnie zapisywana w backendzie
     location: null,     // Tablica [lat, lng]
     addressDetails: null // Pełny obiekt adresowy z geokodera Nominatim
 };
@@ -37,14 +38,19 @@ const NewReportPage = () => {
     const [uploadingAttachments, setUploadingAttachments] = useState(false);
     const navigate = useNavigate();
     const { state } = useLocation();
+    const [searchParams] = useSearchParams();
     const { user } = useAuth();
 
-    // Jeżeli na HomePage kliknięto chip kategorii — wstępnie wybierz ją
+    // Kategoria wstępnie wybrana: najpierw ?category=… z URL (Szybkie zgłoszenia),
+    // w drugiej kolejności state.prefilledCategory (stara ścieżka z chipów).
+    const urlCategory = searchParams.get('category');
     useEffect(() => {
-        if (state?.prefilledCategory) {
-            setFormData((prev) => ({ ...prev, categoryId: state.prefilledCategory }));
+        const pre = urlCategory || state?.prefilledCategory;
+        if (pre) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect -- prefill kategorii z URL (?category=) to świadoma synchronizacja
+            setFormData((prev) => ({ ...prev, categoryId: pre }));
         }
-    }, [state]);
+    }, [urlCategory, state?.prefilledCategory]);
 
     const updateForm = (changes) => {
         setFormData((prev) => ({ ...prev, ...changes }));
@@ -66,7 +72,7 @@ const NewReportPage = () => {
         }
     };
     const handleSubmit = async () => {
-        // Walidacja: opis, kategoria i lokalizacja są obowiązkowe (tytuł opcjonalny)
+        // Walidacja: opis, kategoria, FOTO i lokalizacja są obowiązkowe (tytuł opcjonalny)
         if (!formData.description || !formData.description.trim()) {
             toast.error('Opis zgłoszenia jest wymagany.');
             return;
@@ -79,6 +85,12 @@ const NewReportPage = () => {
             toast.error('Wskaż lokalizację na mapie.');
             return;
         }
+        // OBOWIĄZKOWE ZDJĘCIE: bez dokumentacji problemu zgłoszenie nie przechodzi
+        if (!formData.photos || formData.photos.length === 0) {
+            toast.error('Dodanie zdjęcia dokumentującego problem jest obowiązkowe!');
+            setActiveStep(1); // wróć do kroku „Opis i zdjęcia”
+            return;
+        }
 
         setSubmitting(true);
         try {
@@ -88,15 +100,12 @@ const NewReportPage = () => {
             // są spójne (np. 'roads' = 'roads').
             let backendCategory = formData.categoryId;
 
-            // 2. Upewniamy się, że ID użytkownika to czysta liczba (Long), usuwając ryzyko przekazania stringa
-            const rawUserId = user?.id ? Number(user.id) : 1;
-
             // 3. Budujemy payload pod ComplaintRequestDto oraz AddressDto
             const complaintData = {
                 title: formData.title?.trim() || null,
                 category: backendCategory,
                 description: formData.description.trim(),
-                urgent: Boolean(formData.priority),
+                urgent: Boolean(formData.urgent),
                 userId: user?.id ? Number(user.id) : (localStorage.getItem('userId') ? Number(localStorage.getItem('userId')) : 1),
                 address: {
                     displayName: osm?.display_name || "Nieznany adres",
@@ -143,6 +152,8 @@ const NewReportPage = () => {
                 return (
                     <StepCategory
                         value={formData.title}
+                        // Podświetlenie kategorii z Szybkich zgłoszeń (?category=…)
+                        initialCategoryId={formData.categoryId}
                         onChange={(title) => updateForm({ title })}
                         // Zapisujemy techniczny slug do bazy oraz etykietę dla widoku podsumowania
                         onCategoryChange={(categoryId, categoryLabel) => updateForm({ categoryId, categoryLabel })}
@@ -153,7 +164,7 @@ const NewReportPage = () => {
                     <StepDetails
                         description={formData.description}
                         photos={formData.photos}
-                        priority={formData.priority}
+                        urgent={formData.urgent}
                         onChange={updateForm}
                     />
                 );
@@ -260,7 +271,8 @@ const NewReportPage = () => {
                             submitting || uploadingAttachments ? <CircularProgress size={16} color="inherit" /> : <SendIcon />
                         }
                         onClick={handleSubmit}
-                        disabled={submitting || uploadingAttachments || !formData.location}
+                        // Bez obowiązkowego zdjęcia zgłoszenie nie zostanie wysłane
+                        disabled={submitting || uploadingAttachments || !formData.location || !formData.photos?.length}
                         sx={{ flex: 2 }}
                     >
                         {submitting || uploadingAttachments ? 'Wysyłanie...' : 'Złóż zgłoszenie'}

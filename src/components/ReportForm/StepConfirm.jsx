@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Box, Stack, Typography, Chip, Grid, Divider, Alert } from '@mui/material';
-import { MapContainer, TileLayer, Marker } from 'react-leaflet';
+import { MapContainer, Marker } from 'react-leaflet';
+import PortalTileLayer from '../Map/PortalTileLayer';
+import { MAP_CONTAINER_MAX_ZOOM } from '../../config/mapConfig';
 import 'leaflet/dist/leaflet.css';
 import { createColoredIcon } from '../../utils/leafletIcons';
 import PriorityHighIcon from '@mui/icons-material/PriorityHigh';
@@ -98,11 +100,9 @@ const StepConfirm = ({ formData }) => {
                                 zoomControl={false}
                                 scrollWheelZoom={false}
                                 doubleClickZoom={false}
-                            >
-                                <TileLayer
-                                    attribution='&copy; OpenStreetMap'
-                                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                                />
+                            
+        maxZoom={MAP_CONTAINER_MAX_ZOOM}>
+                                <PortalTileLayer />
                                 <Marker position={location} icon={createColoredIcon('#5B5FED')} />
                             </MapContainer>
                         </Box>

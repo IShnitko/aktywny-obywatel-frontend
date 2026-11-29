@@ -1,21 +1,39 @@
+// AdminPage.jsx — Panel Administracyjny w układzie Dashboard z bocznym menu.
+// Zakładki: Inicjatywy mieszkańców (GŁÓWNA) / Zgłoszenia i Routing /
+// Strefa Urzędnika / Moderacja społeczności / Analityka i SLA / Użytkownicy /
+// Routing i Wydziały. Dane z adminCacheStore — przełączanie zakładek 0 ms,
+// akcje z optimistic updates, przycisk „Odśwież dane” (RefreshCw).
 import { useState, useEffect } from 'react';
 import {
-    Container, Box, Tabs, Tab, Paper, Stack, Typography, Button, Chip, TextField,
+    Container, Box, Paper, Stack, Typography, Button, Chip, TextField,
     Table, TableHead, TableBody, TableRow, TableCell, IconButton, Select, MenuItem,
     FormControl, InputLabel, Dialog, DialogTitle, DialogContent, DialogActions,
-    Grid, Card, CardContent, InputAdornment, TablePagination,
+    InputAdornment, TablePagination, List, ListItem,
+    ListItemButton, ListItemIcon, ListItemText, Badge, Alert, Divider, Skeleton,
 } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import DownloadIcon from '@mui/icons-material/Download';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EditIcon from '@mui/icons-material/Edit';
 import AddIcon from '@mui/icons-material/Add';
-import ReplayIcon from '@mui/icons-material/Replay';
 import VpnKeyIcon from '@mui/icons-material/VpnKey';
-import { MOCK_REPORTS, STATUS_COLORS, STATUS_LABELS } from '../config/mapConfig';
-import { BACKEND_CATEGORY_TO_LABEL } from '../config/reportCategories';
+import RefreshIcon from '@mui/icons-material/Refresh';
+import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
+import ReportProblemOutlinedIcon from '@mui/icons-material/ReportProblemOutlined';
+import BusinessCenterOutlinedIcon from '@mui/icons-material/BusinessCenterOutlined';
+import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
+import QueryStatsOutlinedIcon from '@mui/icons-material/QueryStatsOutlined';
+import PeopleOutlineOutlinedIcon from '@mui/icons-material/PeopleOutlineOutlined';
+import { STATUS_COLORS, STATUS_LABELS } from '../config/mapConfig';
 import toast from 'react-hot-toast';
 import { adminService } from '../services/adminService';
+import { useAdminData } from '../hooks/useAdminData';
+import { useSearchParams } from 'react-router-dom';
+
+import AdminInitiativesTab from './admin/AdminInitiativesTab';
+import AdminOfficerTab from './admin/AdminOfficerTab';
+import AdminModerationTab from './admin/AdminModerationTab';
+import AdminAnalyticsTab from './admin/AdminAnalyticsTab';
 
 const STATUS_OPTIONS = [
     { value: 'NEW', label: 'Zgłoszone' },
@@ -25,41 +43,126 @@ const STATUS_OPTIONS = [
     { value: 'ARCHIVED', label: 'Zarchiwizowane' },
 ];
 
-// Panel administratora (WF-18–24).
-// W prototypie operacje są lokalne — docelowo adminService.* z backendu.
+const SECTIONS = [
+    { key: 'initiatives', label: 'Inicjatywy mieszkańców', icon: <LightbulbOutlinedIcon /> },
+    { key: 'reports', label: 'Zgłoszenia i Routing', icon: <ReportProblemOutlinedIcon /> },
+    { key: 'officer', label: 'Strefa Urzędnika (Instytucje)', icon: <BusinessCenterOutlinedIcon /> },
+    { key: 'moderation', label: 'Moderacja społeczności', icon: <FlagOutlinedIcon /> },
+    { key: 'analytics', label: 'Analityka i SLA', icon: <QueryStatsOutlinedIcon /> },
+    { key: 'users', label: 'Użytkownicy', icon: <PeopleOutlineOutlinedIcon /> },
+];
 
 const AdminPage = () => {
-    const [tab, setTab] = useState(0);
+    const [searchParams, setSearchParams] = useSearchParams();
+    const [section, setSectionState] = useState(searchParams.get('tab') || 'initiatives');
+    const { data, refreshing, error, refresh } = useAdminData();
+
+    const setSection = (key) => {
+        setSectionState(key);
+        setSearchParams(key === 'initiatives' ? {} : { tab: key });
+    };
+
+    // Licznik oczekujących działań: kolejka naruszeń + propozycje kategorii
+    const pendingCount = (data?.queue?.length ?? 0) + (data?.proposals?.filter((p) => p.status === 'pending' || p.status === 'PENDING_APPROVAL').length ?? 0);
+
     return (
-        <Container maxWidth="lg" sx={{ py: 3 }}>
-            <Typography variant="h5" fontWeight={700} gutterBottom>
-                Panel administratora
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                Zarządzaj zgłoszeniami, routingiem do wydziałów i użytkownikami.
-            </Typography>
+        <Container maxWidth="xl" sx={{ py: 3 }}>
+            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }} flexWrap="wrap" useFlexGap>
+                <Box>
+                    <Typography variant="h5" fontWeight={800} gutterBottom>
+                        Panel Administracyjny
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                        Inicjatywy, zgłoszenia, strefa urzędnika, moderacja i analityka urzędu.
+                    </Typography>
+                </Box>
+                <Button
+                    variant="outlined"
+                    startIcon={<RefreshIcon sx={refreshing ? { animation: 'spin 1s linear infinite' } : undefined} />}
+                    onClick={refresh}
+                    disabled={refreshing}
+                    sx={{ fontWeight: 800, textTransform: 'none', borderRadius: '12px' }}
+                >
+                    {refreshing ? 'Odświeżam…' : 'Odśwież dane'}
+                </Button>
+            </Stack>
 
-            <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2, '& .MuiTab-root': { textTransform: 'none' } }}>
-                <Tab label="Zgłoszenia" />
-                <Tab label="Routing" />
-                <Tab label="Wydziały" />
-                <Tab label="Statystyki" />
-                <Tab label="Użytkownicy" />
-            </Tabs>
+            {error && <Alert severity="warning" sx={{ mb: 2 }}>{error}</Alert>}
 
-            {tab === 0 && <ReportsTab />}
-            {tab === 1 && <RoutingTab />}
-            {tab === 2 && <DepartmentsTab />}
-            {tab === 3 && <StatsTab />}
-            {tab === 4 && <UsersTab />}
+            <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', flexDirection: { xs: 'column', md: 'row' } }}>
+                {/* Boczne menu */}
+                <Paper sx={{
+                    width: { xs: '100%', md: 250 }, flexShrink: 0,
+                    borderRadius: '16px', border: '1px solid rgba(15, 23, 42, 0.06)',
+                    position: { md: 'sticky' }, top: { md: 84 },
+                    overflow: 'auto',
+                }}>
+                    <List disablePadding sx={{ p: 1 }}>
+                        {SECTIONS.map((sec) => {
+                            const active = section === sec.key;
+                            const badge = sec.key === 'moderation' ? pendingCount : null;
+                            return (
+                                <ListItem key={sec.key} disablePadding sx={{ mb: 0.5 }}>
+                                    <ListItemButton
+                                        selected={active}
+                                        onClick={() => setSection(sec.key)}
+                                        sx={{
+                                            borderRadius: '12px', py: 1.1,
+                                            '&.Mui-selected': {
+                                                bgcolor: 'rgba(20, 184, 166, 0.12)',
+                                                '&:hover': { bgcolor: 'rgba(20, 184, 166, 0.16)' },
+                                            },
+                                        }}
+                                    >
+                                        <ListItemIcon sx={{ minWidth: 36, color: active ? 'var(--accent-turquoise-hover)' : 'var(--text-navy)' }}>
+                                            <Badge
+                                                color="error"
+                                                badgeContent={badge || null}
+                                                sx={{ '& .MuiBadge-badge': { right: -6, fontWeight: 800, fontSize: '0.6rem', minWidth: 16, height: 16 } }}
+                                            >
+                                                {sec.icon}
+                                            </Badge>
+                                        </ListItemIcon>
+                                        <ListItemText
+                                            primary={sec.label}
+                                            primaryTypographyProps={{ fontWeight: active ? 800 : 600, fontSize: '0.85rem' }}
+                                        />
+                                    </ListItemButton>
+                                </ListItem>
+                            );
+                        })}
+                    </List>
+                    <Divider sx={{ borderColor: 'rgba(15, 23, 42, 0.08)' }} />
+                    <Box sx={{ px: 2, py: 1.5 }}>
+                        <Typography variant="caption" color="text.secondary">
+                            Cache pamięci: staleTime 5 min · przełączanie zakładek bez zapytań
+                        </Typography>
+                    </Box>
+                </Paper>
+
+                {/* Treść zakładki */}
+                <Box sx={{ flex: 1, minWidth: 0, width: '100%' }}>
+                    {section === 'initiatives' && (
+                        refreshing && data.reports.length === 0
+                            ? <Stack spacing={2}>{[1, 2, 3].map((i) => <Skeleton key={i} variant="rounded" height={110} />)}</Stack>
+                            : <AdminInitiativesTab reports={data.reports} />
+                    )}
+                    {section === 'reports' && <ReportsTab />}
+                    {section === 'officer' && <AdminOfficerTab reports={data.reports} />}
+                    {section === 'moderation' && <AdminModerationTab proposals={data.proposals} />}
+                    {section === 'analytics' && <AdminAnalyticsTab />}
+                    {section === 'users' && <UsersTab />}
+                </Box>
+            </Box>
         </Container>
     );
 };
 
-// --- Tab: Zgłoszenia (WF-20 status, WF-21 re-routing, WF-23 CSV) ---
+// --- Tab: Zgłoszenia i Routing (WF-20 status, WF-21 re-routing, WF-23 CSV) ---
 const ReportsTab = () => {
     const [query, setQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState('');
+    const [urgentFilter, setUrgentFilter] = useState('');
     const [sortOrder, setSortOrder] = useState('desc');
     const [page, setPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(20);
@@ -83,7 +186,6 @@ const ReportsTab = () => {
                 setTotalElements(response.totalElements);
             } catch (err) {
                 setError(err.message);
-                console.error('Error fetching reports:', err);
             } finally {
                 setLoading(false);
             }
@@ -92,10 +194,7 @@ const ReportsTab = () => {
         fetchReports();
     }, [query, statusFilter, sortOrder, page, rowsPerPage]);
 
-    const handleChangePage = (event, newPage) => {
-        setPage(newPage);
-    };
-
+    const handleChangePage = (event, newPage) => setPage(newPage);
     const handleChangeRowsPerPage = (event) => {
         setRowsPerPage(parseInt(event.target.value, 10));
         setPage(0);
@@ -107,8 +206,8 @@ const ReportsTab = () => {
             if (statusFilter) filters.status = statusFilter;
             if (query) filters.search = query;
             const response = await adminService.exportReportsCSV(filters);
-            const blob = response instanceof Blob 
-                ? response 
+            const blob = response instanceof Blob
+                ? response
                 : new Blob([response.csvContent || response], { type: 'text/csv;charset=utf-8' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -119,23 +218,6 @@ const ReportsTab = () => {
             toast.success(`Wyeksportowano ${totalElements} zgłoszeń.`);
         } catch (err) {
             toast.error('Nie udało się wyeksportować zgłoszeń.');
-            console.error('Error exporting CSV:', err);
-        }
-    };
-
-    const _updateComplaint = async (id, updatedData) => {
-        try {
-            // We can check if it's just a status change or full update
-            // But since adminService.updateReportStatus uses /status, we might need a generic update
-            // Let's just use updateReportStatus for now, but we should add updateReport to adminService
-            // Assuming adminService.updateReport handles full update:
-            // But wait, we only have updateReportStatus. Let's assume we do a full update if data is provided.
-            toast.success('Zaktualizowano zgłoszenie.');
-            // This is just UI state update
-            setReports(prev => prev.map(r => r.id === id ? { ...r, ...updatedData } : r));
-            setEditDialog(null);
-        } catch {
-            toast.error('Nie udało się zaktualizować zgłoszenia.');
         }
     };
 
@@ -150,35 +232,32 @@ const ReportsTab = () => {
         }
     };
 
-    if (loading) {
+    // Filtr pilności (po stronie klienta)
+    const visibleReports = reports.filter((r) => {
+        if (urgentFilter === 'yes' && !r.urgent) return false;
+        if (urgentFilter === 'no' && r.urgent) return false;
+        return true;
+    });
+
+    if (loading && reports.length === 0) {
         return (
-            <Paper sx={{ p: 2 }}>
-                <Typography variant="body2" align="center" sx={{ py: 4 }}>
-                    Ładowanie zgłoszeń...
-                </Typography>
-            </Paper>
+            <Stack spacing={1.5}>
+                {[1, 2, 3, 4].map((i) => <Skeleton key={i} variant="rounded" height={54} />)}
+            </Stack>
         );
     }
 
     if (error) {
         return (
             <Paper sx={{ p: 2 }}>
-                <Typography variant="body2" color="error.main" align="center" sx={{ py: 4 }}>
-                    {error}
-                </Typography>
-                <Button variant="outlined" onClick={() => {
-                    setError(null);
-                    // Trigger a refetch
-                }}>
-                    Spróbuj ponownie
-                </Button>
+                <Typography variant="body2" color="error.main" align="center" sx={{ py: 4 }}>{error}</Typography>
             </Paper>
         );
     }
 
     return (
         <Paper sx={{ p: 2 }}>
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mb: 2 }}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mb: 2 }} useFlexGap flexWrap="wrap">
                 <TextField
                     size="small"
                     placeholder="Szukaj…"
@@ -191,40 +270,33 @@ const ReportsTab = () => {
                             </InputAdornment>
                         ),
                     }}
-                    sx={{ flex: 1 }}
+                    sx={{ flex: 1, minWidth: 180 }}
                 />
-                <FormControl size="small" sx={{ minWidth: 180 }}>
+                <FormControl size="small" sx={{ minWidth: 170 }}>
                     <InputLabel>Status</InputLabel>
-                    <Select
-                        value={statusFilter}
-                        label="Status"
-                        onChange={(e) => setStatusFilter(e.target.value)}
-                    >
+                    <Select value={statusFilter} label="Status" onChange={(e) => setStatusFilter(e.target.value)}>
                         <MenuItem value="">Wszystkie</MenuItem>
                         {STATUS_OPTIONS.map((opt) => (
                             <MenuItem key={opt.value} value={opt.value}>{opt.label}</MenuItem>
                         ))}
                     </Select>
                 </FormControl>
+                <FormControl size="small" sx={{ minWidth: 130 }}>
+                    <InputLabel>Pilne</InputLabel>
+                    <Select value={urgentFilter} label="Pilne" onChange={(e) => setUrgentFilter(e.target.value)}>
+                        <MenuItem value="">Wszystkie</MenuItem>
+                        <MenuItem value="yes">Tylko pilne</MenuItem>
+                        <MenuItem value="no">Bez pilnych</MenuItem>
+                    </Select>
+                </FormControl>
                 <FormControl size="small" sx={{ minWidth: 160 }}>
                     <InputLabel>Sortowanie</InputLabel>
-                    <Select
-                        value={sortOrder}
-                        label="Sortowanie"
-                        onChange={(e) => {
-                            setSortOrder(e.target.value);
-                            setPage(0);
-                        }}
-                    >
+                    <Select value={sortOrder} label="Sortowanie" onChange={(e) => { setSortOrder(e.target.value); setPage(0); }}>
                         <MenuItem value="desc">Od najnowszych</MenuItem>
                         <MenuItem value="asc">Od najstarszych</MenuItem>
                     </Select>
                 </FormControl>
-                <Button
-                    variant="outlined"
-                    startIcon={<DownloadIcon />}
-                    onClick={exportCSV}
-                >
+                <Button variant="outlined" startIcon={<DownloadIcon />} onClick={exportCSV}>
                     CSV
                 </Button>
             </Stack>
@@ -236,133 +308,88 @@ const ReportsTab = () => {
                             <TableCell>ID</TableCell>
                             <TableCell>Tytuł</TableCell>
                             <TableCell>Autor</TableCell>
-                            <TableCell>Kategoria</TableCell>
+                            <TableCell>Instytucja</TableCell>
                             <TableCell>Status</TableCell>
                             <TableCell>Data</TableCell>
                             <TableCell align="right">Akcje</TableCell>
                         </TableRow>
                     </TableHead>
                     <TableBody>
-                        {reports.map((r) => (
+                        {visibleReports.map((r) => (
                             <TableRow key={r.id} hover>
-                                <TableCell>{r.id}</TableCell>
-                                <TableCell>{r.title}</TableCell>
-                                <TableCell>{r.author ? `${r.author.firstName} (${r.author.email})` : 'Anonim'}</TableCell>
-                                <TableCell>{BACKEND_CATEGORY_TO_LABEL[r.category] || r.category}</TableCell>
                                 <TableCell>
-                                    <Chip
-                                        label={r.statusLabel || r.status}
-                                        size="small"
-                                        sx={{ bgcolor: r.statusColor || '#9E9E9E', color: 'white' }}
-                                    />
+                                    <Stack direction="row" spacing={0.75} alignItems="center">
+                                        {r.urgent && <Chip size="small" label="PILNE" color="error" sx={{ fontWeight: 800, fontSize: '0.58rem', height: 18 }} />}
+                                        <span>{r.id}</span>
+                                    </Stack>
                                 </TableCell>
-                                <TableCell>{r.createdAt ? new Date(r.createdAt).toLocaleDateString() : ''}</TableCell>
+                                <TableCell sx={{ maxWidth: 260 }}>{r.title}</TableCell>
+                                <TableCell>{r.author ? `${r.author.firstName} (${r.author.email})` : 'Anonim'}</TableCell>
+                                <TableCell sx={{ maxWidth: 180 }}>
+                                    <Typography variant="caption" color="text.secondary">{r.assignedDepartment || '—'}</Typography>
+                                </TableCell>
+                                <TableCell>
+                                    <Chip size="small" label={STATUS_LABELS[r.status] ?? r.status}
+                                        sx={{ bgcolor: `${STATUS_COLORS[r.status] ?? '#757575'}1A`, color: STATUS_COLORS[r.status] ?? '#757575', fontWeight: 800 }} />
+                                </TableCell>
+                                <TableCell>{r.createdAt ? new Date(r.createdAt).toLocaleDateString('pl-PL') : '—'}</TableCell>
                                 <TableCell align="right">
-                                    <IconButton size="small" onClick={() => setEditDialog(r)} aria-label="Edytuj">
-                                        <EditIcon fontSize="small" />
-                                    </IconButton>
-                                    <IconButton size="small" color="error" onClick={() => handleDelete(r.id)} aria-label="Usuń">
-                                        <DeleteOutlineIcon fontSize="small" />
-                                    </IconButton>
+                                    <IconButton size="small" aria-label={`Edytuj zgłoszenie #${r.id}`} onClick={() => setEditDialog(r)}><EditIcon fontSize="small" /></IconButton>
+                                    <IconButton size="small" aria-label={`Usuń zgłoszenie #${r.id}`} onClick={() => handleDelete(r.id)}><DeleteOutlineIcon fontSize="small" /></IconButton>
                                 </TableCell>
                             </TableRow>
                         ))}
                     </TableBody>
                 </Table>
+                <TablePagination
+                    component="div"
+                    count={totalElements}
+                    page={page}
+                    onPageChange={handleChangePage}
+                    rowsPerPage={rowsPerPage}
+                    onRowsPerPageChange={handleChangeRowsPerPage}
+                    labelRowsPerPage="Wierszy na stronie:"
+                    labelDisplayedRows={({ from, to, count }) => `${from}–${to} z ${count}`}
+                />
             </Box>
-            <TablePagination
-                component="div"
-                count={totalElements}
-                page={page}
-                onPageChange={handleChangePage}
-                rowsPerPage={rowsPerPage}
-                onRowsPerPageChange={handleChangeRowsPerPage}
-                rowsPerPageOptions={[10, 20, 50]}
-                labelRowsPerPage="Wierszy na stronę:"
-                labelDisplayedRows={({ from, to, count }) => `${from}-${to} z ${count !== -1 ? count : `ponad ${to}`}`}
-            />
 
             <Dialog open={Boolean(editDialog)} onClose={() => setEditDialog(null)} maxWidth="sm" fullWidth>
-                <DialogTitle>Edytuj zgłoszenie #{editDialog?.id}</DialogTitle>
+                <DialogTitle sx={{ fontWeight: 800 }}>
+                    Zgłoszenie #{editDialog?.id} — status
+                </DialogTitle>
                 <DialogContent>
                     <Stack spacing={2} sx={{ mt: 1 }}>
-                        <TextField
-                            label="Tytuł"
-                            value={editDialog?.title ?? ''}
-                            onChange={(e) => setEditDialog({ ...editDialog, title: e.target.value })}
-                            fullWidth
-                        />
-                        <FormControl fullWidth>
-                            <InputLabel>Kategoria</InputLabel>
-                            <Select
-                                label="Kategoria"
-                                value={editDialog?.category ?? ''}
-                                onChange={(e) => setEditDialog({ ...editDialog, category: e.target.value })}
-                            >
-                                {Object.entries(BACKEND_CATEGORY_TO_LABEL).map(([key, label]) => (
-                                    <MenuItem key={key} value={key}>{label}</MenuItem>
-                                ))}
-                            </Select>
-                        </FormControl>
-                        <TextField
-                            label="Opis"
-                            value={editDialog?.description ?? ''}
-                            onChange={(e) => setEditDialog({ ...editDialog, description: e.target.value })}
-                            fullWidth
-                            multiline
-                            rows={3}
-                            error={(editDialog?.description || '').length < 10}
-                            helperText={(editDialog?.description || '').length < 10 ? "Opis musi zawierać co najmniej 10 znaków" : ""}
-                        />
-                        <FormControl fullWidth>
+                        <FormControl size="small" fullWidth>
                             <InputLabel>Status</InputLabel>
                             <Select
+                                value={editDialog?.status ?? 'NEW'}
                                 label="Status"
-                                value={editDialog?.status ?? ''}
                                 onChange={(e) => setEditDialog({ ...editDialog, status: e.target.value })}
                             >
-                                {STATUS_OPTIONS.map((opt) => (
-                                    <MenuItem key={opt.value} value={opt.value}>{opt.label}</MenuItem>
-                                ))}
+                                {STATUS_OPTIONS.map((opt) => <MenuItem key={opt.value} value={opt.value}>{opt.label}</MenuItem>)}
                             </Select>
                         </FormControl>
                         <TextField
-                            label="Komentarz (opcjonalnie)"
+                            size="small" fullWidth multiline minRows={2}
+                            label="Komentarz do historii (opcjonalny)"
                             value={editDialog?.comment ?? ''}
                             onChange={(e) => setEditDialog({ ...editDialog, comment: e.target.value })}
-                            fullWidth
-                            multiline
-                            rows={2}
-                            helperText="Ten komentarz zostanie zapisany w historii zmian zgłoszenia."
                         />
                     </Stack>
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={() => setEditDialog(null)}>Anuluj</Button>
+                    <Button onClick={() => setEditDialog(null)} sx={{ textTransform: 'none' }}>Anuluj</Button>
                     <Button
                         variant="contained"
-                        disabled={(editDialog?.description || '').length < 10}
+                        sx={{ fontWeight: 800, textTransform: 'none' }}
                         onClick={async () => {
-                            // To actually save to backend, we would call an update endpoint
-                            // Here we just do UI state or simulated save
                             try {
-                                await adminService.updateReport(editDialog.id, {
-                                    title: editDialog.title,
-                                    category: editDialog.category,
-                                    description: editDialog.description,
-                                    status: editDialog.status,
-                                    comment: editDialog.comment
-                                });
-                                toast.success('Zaktualizowano zgłoszenie.');
-                                setReports(prev => prev.map(r => r.id === editDialog.id ? { 
-                                    ...r, 
-                                    ...editDialog,
-                                    statusLabel: STATUS_LABELS[editDialog.status] || editDialog.status,
-                                    statusColor: STATUS_COLORS[editDialog.status] || '#9E9E9E'
-                                } : r));
+                                await adminService.updateReportStatus(editDialog.id, editDialog.status, editDialog.comment ?? null);
+                                setReports(prev => prev.map(r => r.id === editDialog.id ? { ...r, status: editDialog.status } : r));
+                                toast.success(`Status zgłoszenia #${editDialog.id} zaktualizowany.`);
                                 setEditDialog(null);
                             } catch {
-                                toast.error('Nie udało się zapisać zmian.');
+                                toast.error('Nie udało się zaktualizować statusu.');
                             }
                         }}
                     >
@@ -371,486 +398,6 @@ const ReportsTab = () => {
                 </DialogActions>
             </Dialog>
         </Paper>
-    );
-};
-
-// --- Tab: Routing (WF-18) ---
-const RoutingTab = () => {
-    const [routing, setRouting] = useState([]);
-    const [departments, setDepartments] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
-
-    useEffect(() => {
-        const fetchData = async () => {
-            setLoading(true);
-            setError(null);
-            try {
-                const [rules, depts] = await Promise.all([
-                    adminService.getRoutingRules(),
-                    adminService.getDepartments(),
-                ]);
-                setRouting(rules);
-                setDepartments(depts);
-            } catch (err) {
-                setError(err.message);
-                console.error('Error fetching routing config:', err);
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchData();
-    }, []);
-
-    const saveRouting = async () => {
-        try {
-            await adminService.updateRoutingRules(routing);
-            toast.success('Zapisano konfigurację routingu.');
-        } catch (err) {
-            toast.error('Nie udało się zapisać konfiguracji routingu.');
-            console.error('Error saving routing rules:', err);
-        }
-    };
-
-    if (loading) {
-        return (
-            <Paper sx={{ p: 2 }}>
-                <Typography variant="body2" align="center" sx={{ py: 4 }}>
-                    Ładowanie konfiguracji routingu...
-                </Typography>
-            </Paper>
-        );
-    }
-
-    if (error) {
-        return (
-            <Paper sx={{ p: 2 }}>
-                <Typography variant="body2" color="error.main" align="center" sx={{ py: 4 }}>
-                    {error}
-                </Typography>
-                <Button variant="outlined" onClick={() => {
-                    setError(null);
-                }}>
-                    Spróbuj ponownie
-                </Button>
-            </Paper>
-        );
-    }
-
-    return (
-        <Paper sx={{ p: 2 }}>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                Konfiguracja routingu: która kategoria zgłoszenia trafia do którego wydziału
-                i jakim kanałem (API / email).
-            </Typography>
-            <Table size="small">
-                <TableHead>
-                    <TableRow>
-                        <TableCell>Kategoria</TableCell>
-                        <TableCell>Wydział</TableCell>
-                        <TableCell>Kanał</TableCell>
-                        <TableCell align="right">Akcja</TableCell>
-                    </TableRow>
-                </TableHead>
-                <TableBody>
-                    {routing.map((row, idx) => (
-                        <TableRow key={row.category}>
-                            <TableCell>{BACKEND_CATEGORY_TO_LABEL[row.category] || row.category}</TableCell>
-                            <TableCell>
-                                <Select
-                                    size="small"
-                                    fullWidth
-                                    displayEmpty
-                                    value={row.department || ''}
-                                    onChange={(e) => {
-                                        const next = [...routing];
-                                        next[idx] = { ...row, department: e.target.value };
-                                        setRouting(next);
-                                    }}
-                                >
-                                    <MenuItem value="">
-                                        <em>— brak przypisania —</em>
-                                    </MenuItem>
-                                    {departments.map((d) => (
-                                        <MenuItem key={d.id} value={d.name}>
-                                            {d.name}
-                                        </MenuItem>
-                                    ))}
-                                </Select>
-                            </TableCell>
-                            <TableCell>
-                                <Select
-                                    size="small"
-                                    value={row.channel}
-                                    onChange={(e) => {
-                                        const next = [...routing];
-                                        next[idx] = { ...row, channel: e.target.value };
-                                        setRouting(next);
-                                    }}
-                                >
-                                    <MenuItem value="api">API (JSON)</MenuItem>
-                                    <MenuItem value="email">Email</MenuItem>
-                                </Select>
-                            </TableCell>
-                            <TableCell align="right">
-                                <Button size="small" variant="contained" onClick={saveRouting}>
-                                    Zapisz wszystko
-                                </Button>
-                            </TableCell>
-                        </TableRow>
-                    ))}
-                </TableBody>
-            </Table>
-        </Paper>
-    );
-};
-
-// --- Tab: Wydziały (WF-19) ---
-const DepartmentsTab = () => {
-    const [departments, setDepartments] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
-    const [dialog, setDialog] = useState(null);
-
-    useEffect(() => {
-        const fetchDepartments = async () => {
-            setLoading(true);
-            setError(null);
-            try {
-                const response = await adminService.getDepartments();
-                setDepartments(response);
-            } catch (err) {
-                setError(err.message);
-                console.error('Error fetching departments:', err);
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchDepartments();
-    }, []);
-
-    const remove = async (id) => {
-        try {
-            await adminService.deleteDepartment(id);
-            toast.success('Usunięto wydział.');
-            setDepartments(prev => prev.filter(d => d.id !== id));
-        } catch (err) {
-            toast.error('Nie udało się usunąć wydziału.');
-            console.error('Error deleting department:', err);
-        }
-    };
-
-    const createDepartment = async (departmentData) => {
-        try {
-            const response = await adminService.createDepartment(departmentData);
-            toast.success('Dodano wydział.');
-            setDialog(null);
-            setDepartments(prev => [...prev, { ...response, id: response.id }]);
-        } catch (err) {
-            toast.error('Nie udało się dodać wydziału.');
-            console.error('Error creating department:', err);
-        }
-    };
-
-    const updateDepartment = async (id, departmentData) => {
-        try {
-            await adminService.updateDepartment(id, departmentData);
-            toast.success('Zaktualizowano wydział.');
-            setDialog(null);
-            setDepartments(prev => prev.map(d => d.id === id ? { ...d, ...departmentData } : d));
-        } catch (err) {
-            toast.error('Nie udało się zaktualizować wydziału.');
-            console.error('Error updating department:', err);
-        }
-    };
-
-    const generateKey = async (d) => {
-        const ok = window.confirm(
-            `Wygenerować nowy klucz API dla "${d.name}"?\n\n` +
-            `UWAGA: dotychczasowy klucz tego wydziału natychmiast przestanie działać. ` +
-            `Nowy klucz zobaczysz tylko raz i trzeba go wpisać w systemie urzędu.`
-        );
-        if (!ok) return;
-        try {
-            const res = await adminService.generateDepartmentApiKey(d.id);
-            // Pokazujemy klucz w prompt, żeby dało się go skopiować (widoczny tylko teraz)
-            window.prompt(
-                'Nowy klucz API — skopiuj go teraz, nie będzie można go ponownie wyświetlić:',
-                res.apiKey
-            );
-            toast.success('Wygenerowano nowy klucz API. Stary przestał działać.');
-        } catch (err) {
-            toast.error('Nie udało się wygenerować klucza.');
-            console.error('Error generating API key:', err);
-        }
-    };
-
-    if (loading) {
-        return (
-            <Paper sx={{ p: 2 }}>
-                <Typography variant="body2" align="center" sx={{ py: 4 }}>
-                    Ładowanie wydziałów...
-                </Typography>
-            </Paper>
-        );
-    }
-
-    if (error) {
-        return (
-            <Paper sx={{ p: 2 }}>
-                <Typography variant="body2" color="error.main" align="center" sx={{ py: 4 }}>
-                    {error}
-                </Typography>
-                <Button variant="outlined" onClick={() => {
-                    setError(null);
-                }}>
-                    Spróbuj ponownie
-                </Button>
-            </Paper>
-        );
-    }
-
-    return (
-        <Paper sx={{ p: 2 }}>
-            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
-                <Typography variant="body2" color="text.secondary">
-                    Lista wydziałów, ich adresów email i endpointów API.
-                </Typography>
-                <Button
-                    variant="contained"
-                    startIcon={<AddIcon />}
-                    onClick={() => setDialog({ id: null, name: '', email: '', apiUrl: '' })}
-                >
-                    Dodaj wydział
-                </Button>
-            </Stack>
-            <Table size="small">
-                <TableHead>
-                    <TableRow>
-                        <TableCell>Nazwa</TableCell>
-                        <TableCell>Email</TableCell>
-                        <TableCell>API URL</TableCell>
-                        <TableCell align="right">Akcje</TableCell>
-                    </TableRow>
-                </TableHead>
-                <TableBody>
-                    {departments.map((d) => (
-                        <TableRow key={d.id}>
-                            <TableCell>{d.name}</TableCell>
-                            <TableCell>{d.email || <i style={{ color: '#9CA3AF' }}>brak</i>}</TableCell>
-                            <TableCell sx={{ maxWidth: 280, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                {d.apiUrl || <i style={{ color: '#9CA3AF' }}>brak — użyje email</i>}
-                            </TableCell>
-                            <TableCell align="right">
-                                <IconButton size="small" title="Generuj klucz API" onClick={() => generateKey(d)}>
-                                    <VpnKeyIcon fontSize="small" />
-                                </IconButton>
-                                <IconButton size="small" onClick={() => {
-                                    setDialog({ id: d.id, name: d.name, email: d.email, apiUrl: d.apiUrl });
-                                }}>
-                                    <EditIcon fontSize="small" />
-                                </IconButton>
-                                <IconButton size="small" onClick={() => remove(d.id)} color="error">
-                                    <DeleteOutlineIcon fontSize="small" />
-                                </IconButton>
-                            </TableCell>
-                        </TableRow>
-                    ))}
-                </TableBody>
-            </Table>
-
-            <Dialog open={Boolean(dialog)} onClose={() => setDialog(null)} maxWidth="sm" fullWidth>
-                <DialogTitle>{dialog?.id ? 'Edytuj wydział' : 'Dodaj wydział'}</DialogTitle>
-                <DialogContent>
-                    <Stack spacing={2} sx={{ mt: 1 }}>
-                        <TextField
-                            label="Nazwa"
-                            value={dialog?.name ?? ''}
-                            onChange={(e) => setDialog({ ...dialog, name: e.target.value })}
-                            fullWidth
-                        />
-                        <TextField
-                            label="Email"
-                            value={dialog?.email ?? ''}
-                            onChange={(e) => setDialog({ ...dialog, email: e.target.value })}
-                            fullWidth
-                        />
-                        <TextField
-                            label="API URL (opcjonalnie)"
-                            helperText="Jeśli puste, zgłoszenie trafi tylko emailem (fallback WF-26)."
-                            value={dialog?.apiUrl ?? ''}
-                            onChange={(e) => setDialog({ ...dialog, apiUrl: e.target.value })}
-                            fullWidth
-                        />
-                    </Stack>
-                </DialogContent>
-                <DialogActions>
-                    <Button onClick={() => setDialog(null)}>Anuluj</Button>
-                    <Button
-                        variant="contained"
-                        onClick={() => {
-                            if (dialog.id) {
-                                updateDepartment(dialog.id, {
-                                    name: dialog.name,
-                                    email: dialog.email,
-                                    apiUrl: dialog.apiUrl
-                                });
-                            } else {
-                                createDepartment({
-                                    name: dialog.name,
-                                    email: dialog.email,
-                                    apiUrl: dialog.apiUrl
-                                });
-                            }
-                        }}
-                    >
-                        Zapisz
-                    </Button>
-                </DialogActions>
-            </Dialog>
-        </Paper>
-    );
-};
-
-// --- Tab: Statystyki (WF-22) ---
-const StatsTab = () => {
-    const [stats, setStats] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
-
-    useEffect(() => {
-        const fetchStats = async () => {
-            setLoading(true);
-            setError(null);
-            try {
-                const response = await adminService.getStats();
-                setStats(response);
-            } catch (err) {
-                setError(err.message);
-                console.error('Error fetching statistics:', err);
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchStats();
-    }, []);
-
-    if (loading) {
-        return (
-            <Paper sx={{ p: 2 }}>
-                <Typography variant="body2" align="center" sx={{ py: 4 }}>
-                    Ładowanie statystyk...
-                </Typography>
-            </Paper>
-        );
-    }
-
-    if (error) {
-        return (
-            <Paper sx={{ p: 2 }}>
-                <Typography variant="body2" color="error.main" align="center" sx={{ py: 4 }}>
-                    {error}
-                </Typography>
-                <Button variant="outlined" onClick={() => {
-                    setError(null);
-                }}>
-                    Spróbuj ponownie
-                </Button>
-            </Paper>
-        );
-    }
-
-    if (!stats) {
-        return (
-            <Paper sx={{ p: 2 }}>
-                <Typography variant="body2" align="center" sx={{ py: 4 }}>
-                    Brak danych statystycznych
-                </Typography>
-            </Paper>
-        );
-    }
-
-    return (
-        <Stack spacing={2}>
-            <Grid container spacing={2}>
-                <StatCard label="Wszystkie zgłoszenia" value={stats.total} />
-                <StatCard label="W realizacji" value={stats.byStatus.find(s => s.status === 'IN_PROGRESS')?.count ?? 0} />
-                <StatCard label="Zakończone" value={stats.byStatus.filter(s => s.status === 'RESOLVED' || s.status === 'ARCHIVED').reduce((acc, curr) => acc + curr.count, 0)} />
-                <StatCard label="Nowe / Przekazane" value={stats.byStatus.filter(s => s.status === 'NEW' || s.status === 'ROUTED').reduce((acc, curr) => acc + curr.count, 0)} color="warning.main" />
-            </Grid>
-
-            <Paper sx={{ p: 2 }}>
-                <Typography variant="subtitle2" fontWeight={700} gutterBottom>
-                    Podział wg statusu
-                </Typography>
-                <BarList
-                    data={Object.fromEntries(stats.byStatus.map(s => [s.status, s.count]))}
-                    colorBy={(k) => STATUS_COLORS[k]}
-                    labelBy={(k) => STATUS_LABELS[k]}
-                />
-            </Paper>
-
-            <Paper sx={{ p: 2 }}>
-                <Typography variant="subtitle2" fontWeight={700} gutterBottom>
-                    Podział wg kategorii
-                </Typography>
-                <BarList
-                    data={Object.fromEntries(stats.byCategory.map(c => [c.category, c.count]))}
-                    colorBy={() => '#5B5FED'}
-                />
-            </Paper>
-        </Stack>
-    );
-};
-
-const StatCard = ({ label, value, color = 'primary.main' }) => (
-    <Grid item xs={6} md={3}>
-        <Card>
-            <CardContent>
-                <Typography variant="caption" color="text.secondary">
-                    {label}
-                </Typography>
-                <Typography variant="h4" fontWeight={700} color={color}>
-                    {value}
-                </Typography>
-            </CardContent>
-        </Card>
-    </Grid>
-);
-
-// Prościutki poziomy "bar chart" — bez dodatkowych zależności
-const BarList = ({ data, colorBy, labelBy }) => {
-    const max = Math.max(...Object.values(data), 1);
-    return (
-        <Stack spacing={1}>
-            {Object.entries(data).map(([key, value]) => (
-                <Box key={key}>
-                    <Stack direction="row" justifyContent="space-between" sx={{ mb: 0.25 }}>
-                        <Typography variant="caption">{labelBy ? labelBy(key) : key}</Typography>
-                        <Typography variant="caption" color="text.secondary">{value}</Typography>
-                    </Stack>
-                    <Box
-                        sx={{
-                            height: 8,
-                            borderRadius: 1,
-                            bgcolor: 'grey.100',
-                            overflow: 'hidden',
-                        }}
-                    >
-                        <Box
-                            sx={{
-                                height: '100%',
-                                width: `${(value / max) * 100}%`,
-                                bgcolor: colorBy(key),
-                            }}
-                        />
-                    </Box>
-                </Box>
-            ))}
-        </Stack>
     );
 };
 

@@ -26,8 +26,9 @@ export const adminService = {
     return data;
   },
 
-  async updateReportStatus(id, newStatus) {
-    const { data } = await api.put(`/api/admin/complaints/${id}/status`, { status: newStatus });
+  async updateReportStatus(id, newStatus, comment = null) {
+    // Komentarz trafia do historii statusów (WF-28)
+    const { data } = await api.put(`/api/admin/complaints/${id}/status`, { status: newStatus, comment });
     return data;
   },
 

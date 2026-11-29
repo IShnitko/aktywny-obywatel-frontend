@@ -15,6 +15,9 @@ const RegisterPage = () => {
     const [showPassword, setShowPassword] = useState(false);
     const [errors, setErrors] = useState({});
     const [loading, setLoading] = useState(false);
+    // Środowisko deweloperskie (bez domeny/SMTP): link aktywacyjny pokazywany od ręki,
+    // gdy flaga VITE_DEV_SHOW_VERIFY_LINK jest włączona w buildzie.
+    const [devLink, setDevLink] = useState(null);
 
     const { register } = useAuth();
     const navigate = useNavigate();
@@ -58,9 +61,14 @@ const RegisterPage = () => {
         setLoading(true);
         try {
             const cleanPhone = form.phone.replace(/[\s\-().]/g, '');
-            await register(form.email, form.password, cleanPhone, form.firstName, form.lastName);
-            toast.success('Konto zostało utworzone! Sprawdź email w celu weryfikacji.');
-            navigate('/logowanie');
+            const result = await register(form.email, form.password, cleanPhone, form.firstName, form.lastName);
+            if (import.meta.env.VITE_DEV_SHOW_VERIFY_LINK === '1' && result?.verificationToken) {
+                setDevLink(`${window.location.origin}/weryfikacja?token=${result.verificationToken}`);
+                toast.success('Konto utworzone! W trybie deweloperskim link aktywacyjny jest poniżej.');
+            } else {
+                toast.success('Konto zostało utworzone! Sprawdź email w celu weryfikacji.');
+                navigate('/logowanie');
+            }
         } catch (err) {
             const msg = err.response?.data?.error
                 || err.response?.data?.message
@@ -183,6 +191,13 @@ const RegisterPage = () => {
                         Rejestrując się, akceptujesz przetwarzanie Twoich danych osobowych
                         zgodnie z RODO w celu obsługi zgłoszeń.
                     </FormHelperText>
+
+                    {devLink && (
+                        <Alert severity="success" sx={{ mt: 2 }}>
+                            Środowisko deweloperskie (bez wysyłki e-mail) – kliknij, aby aktywować konto:{' '}
+                            <Link href={devLink}>Aktywuj konto teraz</Link>
+                        </Alert>
+                    )}
 
                     <Button
                         type="submit"

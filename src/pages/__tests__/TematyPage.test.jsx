@@ -1,51 +1,51 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import TematyPage from '../TematyPage';
-import { useAuth } from '../../context/AuthContext';
 
-// Mockujemy hook useAuth
-vi.mock('../../context/AuthContext', () => ({
-    useAuth: vi.fn()
+// Nowa wersja strony korzysta z otwartych statystyk (/api/stats/categories)
+// i siatki kafelków z ikonami tematycznymi.
+vi.mock('../../config/api', () => ({
+    default: {
+        get: vi.fn(() => Promise.resolve({
+            data: [
+                { category: 'roads', total: 12, resolved: 4, resolutionRate: 33 },
+                { category: 'greenery', total: 5, resolved: 5, resolutionRate: 100 },
+            ],
+        })),
+        post: vi.fn(() => Promise.resolve({ data: {} })),
+    },
 }));
 
-// Mockujemy stałe z raportami, żeby mieć pełną kontrolę nad danymi testowymi
-vi.mock('../../config/mapConfig', () => ({
-    MOCK_REPORTS: [
-        { id: 1, category: 'roads' },
-        { id: 2, category: 'roads' },
-        { id: 3, category: 'greenery' }
-    ]
-}));
+vi.mock('react-router-dom', async (importOriginal) => {
+    const actual = await importOriginal();
+    return { ...actual, useNavigate: () => vi.fn() };
+});
 
 describe('TematyPage Component', () => {
     beforeEach(() => {
         vi.clearAllMocks();
     });
 
-    // 1. Test dla niezalogowanego użytkownika (pokrywa pierwszy return i warunek guard clause)
-    it('powinien wyswietlic komunikat o koniecznosci zalogowania, gdy uzytkownik jest gosciem', () => {
-        useAuth.mockReturnValue({ user: null });
-
+    it('wyświetla nagłówek i opis strony tematów', async () => {
         render(<TematyPage />);
-
-        expect(screen.getByText('Tematy')).toBeInTheDocument();
-        expect(screen.getByText(/Zaloguj się, aby zobaczyć statystyki/i)).toBeInTheDocument();
+        expect(screen.getByText('Tematy zgłoszeń')).toBeInTheDocument();
+        await waitFor(() => {
+            expect(screen.getByText(/Statystyki kategorii z realnych zgłoszeń/i)).toBeInTheDocument();
+        });
     });
 
-    // 2. Test dla zalogowanego użytkownika (pokrywa useEffect, pętlę forEach i renderowanie listy kart)
-    it('powinien poprawnie obliczyc i wyswietlic statystyki kategorii dla zalogowanego uzytkownika', () => {
-        useAuth.mockReturnValue({ user: { email: 'user@example.com' } });
-
+    it('renderuje kafelki kategorii z danymi z API (liczba zgłoszeń i rozwiązanych)', async () => {
         render(<TematyPage />);
-
-        // Sprawdzamy nagłówek główny strony
-        expect(screen.getByText('Statystyki według kategorii')).toBeInTheDocument();
-
-        // Sprawdzamy wartości z zaserwowanego mocka (2 dla roads, 1 dla greenery)
-        expect(screen.getByText('roads')).toBeInTheDocument();
-        expect(screen.getByText('2')).toBeInTheDocument();
-
-        expect(screen.getByText('greenery')).toBeInTheDocument();
-        expect(screen.getByText('1')).toBeInTheDocument();
+        // Etykiety kategorii z BACKEND_CATEGORY_TO_LABEL
+        await waitFor(() => {
+            expect(screen.getByText('Drogi i ulice')).toBeInTheDocument();
+            expect(screen.getByText('Zieleń i parki')).toBeInTheDocument();
+        });
+        // Liczniki z realnych agregacji (odświeżony kafel bez znaku ✓)
+        expect(screen.getByText('12 zgłoszeń · 4 rozwiązanych')).toBeInTheDocument();
+        expect(screen.getByText('5 zgłoszeń · 5 rozwiązanych')).toBeInTheDocument();
+        // Udostępnienie rozwiązanych jako chip na kafelku
+        expect(screen.getByText('33% rozwiązanych')).toBeInTheDocument();
+        expect(screen.getByText('100% rozwiązanych')).toBeInTheDocument();
     });
 });

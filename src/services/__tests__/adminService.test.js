@@ -37,19 +37,24 @@ describe('adminService', () => {
     });
 
     describe('Real API Path', () => {
-        it('getAllReports fetches data from real API with filters', async () => {
-            const mockData = [{ id: 1, title: 'Dziura' }];
+        it('getAllReports fetches data from real API with filters (PagedResponseDto)', async () => {
+            const mockData = {
+                content: [{ complaint: { id: 1, title: 'Dziura', status: 'NEW' }, author: { firstName: 'Jan' } }],
+                totalElements: 1,
+            };
             api.get.mockResolvedValueOnce({ data: mockData });
-            const filters = { status: 'złożone' };
+            const filters = { status: 'NEW' };
             const result = await adminService.getAllReports(filters);
-            expect(api.get).toHaveBeenCalledWith('/api/complaints', { params: filters });
-            expect(result).toEqual(mockData);
+            expect(api.get).toHaveBeenCalledWith('/api/admin/complaints', { params: { ...filters, page: 0, size: 20 } });
+            expect(result.totalElements).toBe(1);
+            expect(result.content[0].statusLabel).toBe('NEW');
+            expect(result.content[0].author.firstName).toBe('Jan');
         });
 
         it('updateReportStatus sends PUT request to backend', async () => {
             api.put.mockResolvedValueOnce({ data: { success: true } });
-            const result = await adminService.updateReportStatus(123, 'w_realizacji');
-            expect(api.put).toHaveBeenCalledWith('/api/admin/reports/123/status', { status: 'w_realizacji' });
+            const result = await adminService.updateReportStatus(123, 'IN_PROGRESS', 'Komentarz WF-28');
+            expect(api.put).toHaveBeenCalledWith('/api/admin/complaints/123/status', { status: 'IN_PROGRESS', comment: 'Komentarz WF-28' });
             expect(result).toEqual({ success: true });
         });
 
@@ -97,10 +102,10 @@ describe('adminService', () => {
             localStorageMock.getItem.mockReturnValue('mock.jwt.token');
         });
 
-        it('getAllReports returns mapped mock data', async () => {
-            const result = await adminService.getAllReports();
+        it('exportReportsCSV falls back to mock CSV without an API call', async () => {
+            const result = await adminService.exportReportsCSV({});
             expect(result).toBeDefined();
-            expect(result.length).toBeGreaterThan(0);
+            expect(String(result.csvContent)).toContain('id,title');
             expect(api.get).not.toHaveBeenCalled();
         });
     });

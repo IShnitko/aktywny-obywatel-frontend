@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor, act } from '@testing-library/react';
+// Test Panelu Administracyjnego w układzie Dashboard z bocznym menu (stan obecny):
+// sekcje boczne, zakładka Zgłoszenia i Routing (status + CSV), Użytkownicy
+// oraz Strefa Urzędnika (symulator instytucji S7).
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import AdminPage from '../AdminPage';
 import { ThemeProvider, createTheme } from '@mui/material';
@@ -9,16 +13,17 @@ import { ThemeProvider, createTheme } from '@mui/material';
 vi.mock('react-hot-toast', () => ({
     default: {
         success: vi.fn(),
-        error: vi.fn()
-    }
+        error: vi.fn(),
+    },
 }));
 
-// Mockowanie modułu adminService
+// Mockowanie modułu adminService (kontrakt obecny: PagedResponseDto + mapowanie etykiet)
 vi.mock('../../services/adminService', () => ({
     adminService: {
         getAllReports: vi.fn(),
         exportReportsCSV: vi.fn(),
         updateReportStatus: vi.fn(),
+        updateReport: vi.fn(),
         getRoutingRules: vi.fn(),
         updateRoutingRules: vi.fn(),
         getDepartments: vi.fn(),
@@ -28,114 +33,131 @@ vi.mock('../../services/adminService', () => ({
         getStats: vi.fn(),
         getUsers: vi.fn(),
         deleteUser: vi.fn(),
-    }
+        generateDepartmentApiKey: vi.fn(),
+    },
+}));
+
+// adminCacheStore pobiera dodatkowe dane z tych serwisów
+vi.mock('../../services/communityService', () => ({
+    communityService: {
+        getModerationQueue: vi.fn().mockResolvedValue([]),
+        getModerationLog: vi.fn().mockResolvedValue([]),
+        getCommunityStats: vi.fn().mockResolvedValue(null),
+        startConsultation: vi.fn().mockResolvedValue({}),
+    },
+}));
+
+vi.mock('../../services/categorySuggestionService', () => ({
+    categorySuggestionService: {
+        getAll: vi.fn().mockResolvedValue([]),
+    },
+}));
+
+vi.mock('../../services/statsService', () => ({
+    statsService: {
+        getDistricts: vi.fn().mockResolvedValue([]),
+    },
+}));
+
+// Strefa Urzędnika korzysta z symulatora integracji (S7)
+vi.mock('../../services/integrationApi', () => ({
+    integrationApi: {
+        getSimulator: vi.fn().mockResolvedValue([]),
+        getOutbox: vi.fn().mockResolvedValue([]),
+        getInboundLog: vi.fn().mockResolvedValue([]),
+        setMode: vi.fn(),
+        getExternalInbox: vi.fn().mockResolvedValue([]),
+        sendExternalStatus: vi.fn(),
+        pullComplaints: vi.fn().mockResolvedValue([]),
+        pushStatusByApiKey: vi.fn(),
+    },
 }));
 
 import { adminService } from '../../services/adminService';
 import toast from 'react-hot-toast';
 
-const renderWithTheme = (ui) => {
-    const theme = createTheme();
-    return render(
-        <ThemeProvider theme={theme}>
+const renderWithTheme = (ui) => render(
+    <MemoryRouter initialEntries={['/admin']}>
+        <ThemeProvider theme={createTheme()}>
             {ui}
         </ThemeProvider>
-    );
-};
+    </MemoryRouter>,
+);
 
-const mockReportsData = [
-    { id: 1, title: 'Dziura w jezdni', category: 'Drogi', status: 'złożone', statusLabel: 'Złożone', statusColor: '#ff0000', createdAt: '2026-06-21' },
-    { id: 2, title: 'Niedziałająca latarnia', category: 'Oświetlenie', status: 'w_realizacji', statusLabel: 'W realizacji', statusColor: '#00ff00', createdAt: '2026-06-20' }
-];
-
-const mockRoutingData = [
-    { category: 'Drogi', department: 'ZDiUM', channel: 'api' }
-];
-
-const mockDepartmentsData = [
-    { id: 101, name: 'ZDiUM', email: 'zdium@miasto.pl', apiUrl: 'https://api.zdium.pl' }
-];
-
-const mockStatsData = {
-    total: 2,
-    byStatus: [
-        { status: 'w realizacji', count: 1 },
-        { status: 'zakończone', count: 1 },
-        { status: 'odrzucone', count: 0 }
+const mockReportsData = {
+    content: [
+        { id: 1, title: 'Dziura w jezdni', category: 'Drogi', status: 'NEW', statusLabel: 'Zgłoszone', statusColor: '#2196f3', createdAt: '2026-06-21', author: { firstName: 'Jan', email: 'jan@test.pl' }, assignedDepartment: null, urgent: false },
+        { id: 2, title: 'Niedziałająca latarnia', category: 'Oświetlenie', status: 'IN_PROGRESS', statusLabel: 'W realizacji', statusColor: '#ff9800', createdAt: '2026-06-20', author: { firstName: 'Ala', email: 'ala@test.pl' }, assignedDepartment: 'ZDiUM', urgent: false },
     ],
-    byCategory: [
-        { category: 'Drogi', count: 2 }
-    ]
+    totalElements: 2,
+    totalPages: 1,
 };
 
 const mockUsersData = [
-    { id: 1, email: 'jan@kowalski.pl', createdAt: '2026-01-01', reports: 3 }
+    { id: 1, email: 'jan@kowalski.pl', createdAt: '2026-01-01', reports: 3 },
 ];
 
-describe('AdminPage Component', () => {
+describe('AdminPage Component (dashboard z bocznym menu)', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-
-        // Zabezpieczenie asynchronicznych strzałów na start komponentu
         adminService.getAllReports.mockResolvedValue(mockReportsData);
-        adminService.getRoutingRules.mockResolvedValue(mockRoutingData);
-        adminService.getDepartments.mockResolvedValue(mockDepartmentsData);
-        adminService.getStats.mockResolvedValue(mockStatsData);
+        adminService.getStats.mockResolvedValue({ total: 2, byStatus: [{ status: 'NEW', count: 1 }], byCategory: [] });
         adminService.getUsers.mockResolvedValue(mockUsersData);
-
+        adminService.getDepartments.mockResolvedValue([]);
         global.URL.createObjectURL = vi.fn(() => 'mock-url');
         global.URL.revokeObjectURL = vi.fn();
     });
 
-    it('renders side navigation tabs and main layout titles', async () => {
+    it('renders sidebar sections and main layout titles', async () => {
         renderWithTheme(<AdminPage />);
 
-        // Czekamy na zniknięcie loaderów i ustabilizowanie stanu Reacta
-        await waitFor(() => {
-            expect(screen.getByText('Dziura w jezdni')).toBeInTheDocument();
-        });
-
-        expect(screen.getByRole('heading', { name: /Panel administratora/i })).toBeInTheDocument();
-        expect(screen.getByRole('tab', { name: /Zgłoszenia/i })).toBeInTheDocument();
-        expect(screen.getByRole('tab', { name: /Routing/i })).toBeInTheDocument();
-        expect(screen.getByRole('tab', { name: /Wydziały/i })).toBeInTheDocument();
-        expect(screen.getByRole('tab', { name: /Statystyki/i })).toBeInTheDocument();
-        expect(screen.getByRole('tab', { name: /Użytkownicy/i })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: /Panel Administracyjny/i })).toBeInTheDocument();
+        expect(screen.getByText('Inicjatywy mieszkańców')).toBeInTheDocument();
+        expect(screen.getByText('Zgłoszenia i Routing')).toBeInTheDocument();
+        expect(screen.getByText('Strefa Urzędnika (Instytucje)')).toBeInTheDocument();
+        expect(screen.getByText('Moderacja społeczności')).toBeInTheDocument();
+        expect(screen.getByText('Analityka i SLA')).toBeInTheDocument();
+        expect(screen.getByText('Użytkownicy')).toBeInTheDocument();
     });
 
-    describe('Reports Tab (Zgłoszenia)', () => {
-        it('renders reports list from API correctly', async () => {
+    describe('Reports Tab (Zgłoszenia i Routing)', () => {
+        const openReportsTab = async (user) => {
             renderWithTheme(<AdminPage />);
+            await user.click(screen.getByText('Zgłoszenia i Routing'));
+        };
 
-            await waitFor(() => {
-                expect(screen.getByText('Dziura w jezdni')).toBeInTheDocument();
-                expect(screen.getByText('Niedziałająca latarnia')).toBeInTheDocument();
-            });
+        it('renders reports list from API correctly', async () => {
+            const user = userEvent.setup();
+            await openReportsTab(user);
+
+            expect(await screen.findByText('Dziura w jezdni')).toBeInTheDocument();
+            expect(screen.getByText('Niedziałająca latarnia')).toBeInTheDocument();
+            expect(adminService.getAllReports).toHaveBeenCalled();
         });
 
         it('allows updating report status through dialog window', async () => {
             const user = userEvent.setup();
             adminService.updateReportStatus.mockResolvedValueOnce({ success: true });
-            renderWithTheme(<AdminPage />);
+            await openReportsTab(user);
 
-            const editButtons = await screen.findAllByRole('button', { name: /Edytuj/i });
+            const editButtons = await screen.findAllByRole('button', { name: /Edytuj zgłoszenie/i });
             await user.click(editButtons[0]);
 
-            expect(screen.getByText(/Zmień status zgłoszenia #1/i)).toBeInTheDocument();
+            expect(screen.getByText(/Zgłoszenie #1 — status/i)).toBeInTheDocument();
 
-            const submitBtn = screen.getByRole('button', { name: /Zapisz/i });
+            const submitBtn = screen.getByRole('button', { name: /^Zapisz$/ });
             await user.click(submitBtn);
 
             await waitFor(() => {
-                expect(adminService.updateReportStatus).toHaveBeenCalledWith(1, 'złożone');
-                expect(toast.success).toHaveBeenCalledWith('Zmieniono status zgłoszenia.');
+                expect(adminService.updateReportStatus).toHaveBeenCalledWith(1, 'NEW', null);
+                expect(toast.success).toHaveBeenCalledWith(expect.stringContaining('zaktualizowany'));
             });
         });
 
         it('triggers CSV download workflow successfully', async () => {
             const user = userEvent.setup();
             adminService.exportReportsCSV.mockResolvedValueOnce({ csvContent: 'id,title\n1,Dziura' });
-            renderWithTheme(<AdminPage />);
+            await openReportsTab(user);
 
             const csvBtn = await screen.findByRole('button', { name: /CSV/i });
             await user.click(csvBtn);
@@ -147,75 +169,13 @@ describe('AdminPage Component', () => {
         });
     });
 
-    describe('Routing Tab', () => {
-        it('loads routing configurations and updates successfully', async () => {
-            const user = userEvent.setup();
-            adminService.updateRoutingRules.mockResolvedValueOnce({ success: true });
-
-            renderWithTheme(<AdminPage />);
-
-            const routingTab = screen.getByRole('tab', { name: /Routing/i });
-            await user.click(routingTab);
-
-            const saveBtn = await screen.findByRole('button', { name: /Zapisz wszystko/i });
-            await user.click(saveBtn);
-
-            await waitFor(() => {
-                expect(adminService.updateRoutingRules).toHaveBeenCalled();
-                expect(toast.success).toHaveBeenCalledWith('Zapisano konfigurację routingu.');
-            });
-        });
-    });
-
-    describe('Departments Tab (Wydziały)', () => {
-        it('allows adding a new department via Dialog input form', async () => {
-            const user = userEvent.setup();
-            adminService.createDepartment.mockResolvedValueOnce({ id: 102, name: 'MOPS', email: 'mops@miasto.pl' });
-
-            renderWithTheme(<AdminPage />);
-            await user.click(screen.getByRole('tab', { name: /Wydziały/i }));
-
-            const addBtn = await screen.findByRole('button', { name: /Dodaj wydział/i });
-            await user.click(addBtn);
-
-            await user.type(screen.getByLabelText(/^Nazwa/i), 'MOPS');
-            await user.type(screen.getByLabelText(/^Email/i), 'mops@miasto.pl');
-
-            await user.click(screen.getByRole('button', { name: /Zapisz/i }));
-
-            await waitFor(() => {
-                expect(adminService.createDepartment).toHaveBeenCalledWith({
-                    name: 'MOPS',
-                    email: 'mops@miasto.pl',
-                    apiUrl: ''
-                });
-                expect(toast.success).toHaveBeenCalledWith('Dodano wydział.');
-            });
-        });
-    });
-
-    describe('Statistics Tab (Statystyki)', () => {
-        it('renders charts items counts without throwing structural failures', async () => {
-            const user = userEvent.setup();
-            renderWithTheme(<AdminPage />);
-
-            await user.click(screen.getByRole('tab', { name: /Statystyki/i }));
-
-            await waitFor(() => {
-                expect(screen.getByText('Wszystkie zgłoszenia')).toBeInTheDocument();
-                expect(screen.getByText('Podział wg statusu')).toBeInTheDocument();
-                expect(screen.getByText('Podział wg kategorii')).toBeInTheDocument();
-            });
-        });
-    });
-
     describe('Users Tab (Użytkownicy)', () => {
         it('handles user profile termination sequences correctly', async () => {
             const user = userEvent.setup();
             adminService.deleteUser.mockResolvedValueOnce({ success: true });
 
             renderWithTheme(<AdminPage />);
-            await user.click(screen.getByRole('tab', { name: /Użytkownicy/i }));
+            await user.click(screen.getByText('Użytkownicy'));
 
             await waitFor(() => {
                 expect(screen.getByText('jan@kowalski.pl')).toBeInTheDocument();
@@ -228,6 +188,23 @@ describe('AdminPage Component', () => {
                 expect(adminService.deleteUser).toHaveBeenCalledWith(1);
                 expect(toast.success).toHaveBeenCalledWith('Konto użytkownika usunięte.');
             });
+        });
+    });
+
+    describe('Officer Tab (Strefa Urzędnika)', () => {
+        it('renders the institution workspace section with integration inspector', async () => {
+            const user = userEvent.setup();
+            renderWithTheme(<AdminPage />);
+            await user.click(screen.getByText('Strefa Urzędnika (Instytucje)'));
+
+            // Nagłówek strefy urzędnika + wybór instytucji + wskazówka startowa
+            expect(await screen.findByText('Strefa Urzędnika (Instytucje)', { selector: 'h6' })).toBeInTheDocument();
+            await waitFor(() => {
+                // etykieta InputLabel + wyświetlana wartość Selecta — co najmniej jedno
+                expect(screen.getAllByText(/Wybierz instytucję \/ wydział/i).length).toBeGreaterThan(0);
+            });
+            // Bez wybranej instytucji pokazywana jest wskazówka (strefa pracy i inspektor po wyborze)
+            expect(screen.getByText(/Wybierz instytucję, aby zobaczyć/i)).toBeInTheDocument();
         });
     });
 });

@@ -1,18 +1,40 @@
+import { useCallback, useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Box } from '@mui/material';
 import Navbar from './Navbar';
+import Footer from './Footer';
 import BottomNav from './BottomNav';
-import TranslateWidget from '../TranslateWidget';
-import backgroundImg from '../../assets/luk_wro-centennial-hall.jpg';
+import ErrorReportModal from '../Common/ErrorReportModal';
 
-// Trasy, na których ukrywamy górny pasek (pełnoekranowa mapa itp.)
-const HIDE_NAVBAR_ROUTES = ['/mapa'];
-
-// Metadata: background image source: https://pixabay.com/photos/centennial-hall-wroclaw-poland-4496672/
+// Trasy bez stopki (pełnoekranowa mapa pod globalnym headerem)
+const HIDE_FOOTER_ROUTES = ['/mapa'];
 
 const MainLayout = () => {
     const { pathname } = useLocation();
-    const hideNavbar = HIDE_NAVBAR_ROUTES.includes(pathname);
+    const hideFooter = HIDE_FOOTER_ROUTES.includes(pathname);
+    const [errorModalOpen, setErrorModalOpen] = useState(false);
+
+    // Silnik „Zauważyłeś błąd? Ctrl+Enter” — globalny listener.
+    // Ctrl/Cmd + Enter przy zaznaczonym tekście otwiera okno zgłoszenia błędu
+    // z automatycznie podstawionym fragmentem.
+    const openErrorModal = useCallback(() => {
+        try {
+            const selection = window.getSelection?.()?.toString() ?? '';
+            if (selection) window.__aoErrorSelection = selection.trim();
+        } catch { /* brak Selection API — okno i tak się otworzy */ }
+        setErrorModalOpen(true);
+    }, []);
+
+    useEffect(() => {
+        const onKeyDown = (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                openErrorModal();
+            }
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [openErrorModal]);
 
     return (
         <Box
@@ -20,14 +42,11 @@ const MainLayout = () => {
                 display: 'flex',
                 flexDirection: 'column',
                 minHeight: '100vh',
-                //backgroundImage: `url(${backgroundImg})`,
-                //backgroundSize: 'cover',
-                //backgroundPosition: 'center',
-                //backgroundRepeat: 'no-repeat',
+                bgcolor: 'var(--bg-primary)',
             }}
         >
-            {!hideNavbar && <Navbar />}
-            <TranslateWidget />
+            {/* Globalny header — widoczny na każdej stronie, w tym /mapa i /zgloszenie/:id */}
+            <Navbar />
 
             <Box
                 component="main"
@@ -40,8 +59,12 @@ const MainLayout = () => {
                 <Outlet />
             </Box>
 
+            {!hideFooter && <Footer onErrorClick={openErrorModal} />}
+
             {/* Dolna nawigacja — widoczna tylko na mobile, jak w Nasz Gorod */}
             <BottomNav />
+
+            <ErrorReportModal open={errorModalOpen} onClose={() => setErrorModalOpen(false)} />
         </Box>
     );
 };

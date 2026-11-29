@@ -23,13 +23,13 @@ describe('complaintService (Real API)', () => {
         expect(result).toEqual(mockCategories);
     });
 
-    // NOWOŚĆ: Test dla metody getAll, której brakowało
+    // Test metody getAll — serwis zwraca PagedResponseDto (stronicowanie WF-11)
     it('getAll fetches all complaints from API', async () => {
-        const mockComplaints = [{ id: 1, title: 'Zgłoszenie' }];
-        api.get.mockResolvedValueOnce({ data: mockComplaints });
+        const mockPage = { content: [{ id: 1, title: 'Zgłoszenie' }], totalElements: 1, totalPages: 1 };
+        api.get.mockResolvedValueOnce({ data: mockPage });
         const result = await complaintService.getAll();
-        expect(api.get).toHaveBeenCalledWith('/api/complaints');
-        expect(result).toEqual(mockComplaints);
+        expect(api.get).toHaveBeenCalledWith('/api/complaints', { params: { page: 0, size: 20 } });
+        expect(result).toEqual(mockPage);
     });
 
     it('create sends complaint data to API', async () => {

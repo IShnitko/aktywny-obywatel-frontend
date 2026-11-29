@@ -31,6 +31,10 @@ vi.mock('../../components/Map/ReportMap', () => {
 vi.mock('../../services/complaintService', () => ({
     complaintService: {
         getAll: vi.fn(),
+        getCategories: vi.fn().mockResolvedValue([
+            { id: 'roads', label: 'Drogi i ulice', color: '#E53935' },
+        ]),
+        getMapReports: vi.fn().mockResolvedValue([]),
         getAttachments: vi.fn().mockResolvedValue([]),
     },
 }));

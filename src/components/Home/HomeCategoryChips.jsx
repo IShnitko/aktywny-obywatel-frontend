@@ -1,77 +1,85 @@
 import { Box, Stack, Typography } from '@mui/material';
-import AcUnitIcon from '@mui/icons-material/AcUnit';
-import HouseIcon from '@mui/icons-material/House';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
-import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
 import { useNavigate } from 'react-router-dom';
+import { Route, Trash2, Trees, Droplets } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
-// Szybkie skróty do kategorii — jak "Śnieg i lód", "Sople na dachu" na screenie.
+// Szybkie skróty do kategorii zgłoszeń — kategoria trafia do URL (?category=…),
+// więc każda płytka otwiera formularz z już wybraną i podświetloną kategorią.
+// Dla gości: przekierowanie na logowanie z powrotem na /nowe-zgloszenie?category=…
 
 const QUICK_CATEGORIES = [
-    /*
-    { id: 'snieg',  label: 'Śnieg i lód',   icon: <AcUnitIcon fontSize="small" />,         category: 'Drogi i chodniki' },
-    { id: 'sople',  label: 'Sople na dachu', icon: <HouseIcon fontSize="small" />,          category: 'Bezpieczeństwo' },
-    { id: 'smieci', label: 'Śmieci',         icon: <DeleteOutlineIcon fontSize="small" />,  category: 'Odpady' },
-    { id: 'oswietl', label: 'Oświetlenie',   icon: <LightbulbOutlinedIcon fontSize="small" />, category: 'Oświetlenie' },
-*/];
-
+    { id: 'drogi',    label: 'Drogi i ulice',       Icon: Route,   category: 'roads' },
+    { id: 'odpady',   label: 'Sprzątanie i odpady', Icon: Trash2,  category: 'cleaning' },
+    { id: 'zielen',   label: 'Zieleń i parki',      Icon: Trees,   category: 'greenery' },
+    { id: 'woda',     label: 'Woda i ścieki',       Icon: Droplets, category: 'water' },
+];
 
 const HomeCategoryChips = () => {
     const navigate = useNavigate();
     const { user } = useAuth();
 
     const go = (category) => {
+        // Kategoria zawsze w URL: /nowe-zgloszenie?category=roads
+        const target = { pathname: '/nowe-zgloszenie', search: `?category=${category}` };
         if (!user) {
-            // Przekieruj do logowania z informacją o wybranej kategorii
-            navigate('/logowanie', {
-                state: {
-                    from: '/nowe-zgloszenie',
-                    prefilledCategory: category
-                }
-            });
+            navigate('/logowanie', { state: { from: target } });
             return;
         }
-        // Przekazujemy kategorię przez state, żeby StepCategory mogła ją wstępnie wybrać
-        navigate('/nowe-zgloszenie', { state: { prefilledCategory: category } });
+        navigate(target);
     };
 
     return (
-        <Box
-            sx={{
-                display: 'flex',
-                gap: 1.5,
-                overflowX: 'auto',
-                px: 2,
-                pb: 1.5,
-                '&::-webkit-scrollbar': { display: 'none' },
-                scrollbarWidth: 'none',
-            }}
-        >
-            {QUICK_CATEGORIES.map((c) => (
-                <Stack
-                    key={c.id}
-                    direction="row"
-                    spacing={1}
-                    alignItems="center"
-                    onClick={() => go(c.category)}
-                    sx={{
-                        bgcolor: 'background.paper',
-                        borderRadius: 999,
-                        px: 2, py: 1.25,
-                        boxShadow: '0 1px 3px rgba(17,24,39,0.08)',
-                        border: '1px solid rgba(17, 24, 39, 0.06)',
-                        cursor: 'pointer',
-                        whiteSpace: 'nowrap',
-                        color: 'text.primary',
-                        transition: 'transform 0.1s',
-                        '&:active': { transform: 'scale(0.97)' },
-                    }}
-                >
-                    <Box sx={{ color: 'primary.main', display: 'flex' }}>{c.icon}</Box>
-                    <Typography variant="body2" fontWeight={500}>{c.label}</Typography>
-                </Stack>
-            ))}
+        <Box>
+            <Typography
+                variant="caption"
+                sx={{
+                    display: 'block',
+                    color: 'var(--text-secondary)',
+                    fontWeight: 700,
+                    letterSpacing: '0.1em',
+                    mb: 1,
+                }}
+            >
+                SZYBKIE ZGŁOSZENIA:
+            </Typography>
+            <Box
+                sx={{
+                    display: 'flex',
+                    gap: 1.5,
+                    flexWrap: 'wrap',
+                }}
+            >
+                {QUICK_CATEGORIES.map((c) => (
+                    <Stack
+                        key={c.id}
+                        direction="row"
+                        spacing={1}
+                        alignItems="center"
+                        onClick={() => go(c.category)}
+                        sx={{
+                            bgcolor: 'var(--surface-white)',
+                            borderRadius: 999,
+                            px: 2, py: 1,
+                            boxShadow: 'var(--shadow-card)',
+                            border: '1px solid rgba(20, 184, 166, 0.25)',
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap',
+                            color: 'var(--text-primary)',
+                            transition: 'all 0.15s ease',
+                            '&:hover': {
+                                borderColor: 'var(--accent-turquoise)',
+                                transform: 'translateY(-2px)',
+                            },
+                            '&:active': { transform: 'scale(0.97)' },
+                        }}
+                    >
+                        <Box sx={{ color: 'var(--accent-turquoise)', display: 'flex' }}>
+                            <c.Icon size={17} strokeWidth={2.2} />
+                        </Box>
+                        <Typography variant="body2" fontWeight={500}>{c.label}</Typography>
+                    </Stack>
+                ))}
+            </Box>
         </Box>
     );
 };

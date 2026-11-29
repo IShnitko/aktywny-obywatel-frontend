@@ -1,113 +1,144 @@
+// PropertyBottomSheet.jsx — dolna karta szczegółów zgłoszenia na mapie.
+// КЛЮЧЕВОЕ: обёртка имеет pointer-events: none, сама карточка — auto,
+// поэтому клики в пустом месте проходят на карту (можно двигать и зумить
+// при открытой карточке). Пружинная анимация подъёма снизу.
 import {
-    Drawer, Box, Typography, IconButton, List, ListItemButton,
-    ListItemIcon, ListItemText, Button, Divider, Stack, Dialog
+    Box, Typography, IconButton, Button, Divider, Stack, Chip, Dialog,
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
-import BookmarkIcon from '@mui/icons-material/Bookmark';
-import BookmarkBorderIcon from '@mui/icons-material/BookmarkBorder';
-import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import { useState, useEffect } from 'react';
 import { complaintService } from '../../services/complaintService';
 import { useNavigate } from 'react-router-dom';
+import { STATUS_COLORS } from '../../config/mapConfig';
+import { useLanguage } from '../../i18n/LanguageContext';
+import ReportPhoto from '../Common/ReportPhoto';
 
 const PropertyBottomSheet = ({
-                                 open,
-                                 onClose,
-                                 property,
-
-                                 onToggleFavorite,
-                             }) => {
+    open,
+    onClose,
+    property,
+}) => {
     const navigate = useNavigate();
+    const { t, tCategory, tStatus } = useLanguage();
     const [attachments, setAttachments] = useState([]);
     const [selectedImage, setSelectedImage] = useState(null);
+    // Отложенное «вхождение», чтобы CSS-переход подъёма сработал после монтирования
+    const [entered, setEntered] = useState(false);
 
     useEffect(() => {
         if (open && property?.id) {
             complaintService.getAttachments(property.id)
-                .then(att => setAttachments(att || []))
+                .then((att) => setAttachments(att || []))
                 .catch(() => setAttachments([]));
-        } else {
-            // eslint-disable-next-line react-hooks/set-state-in-effect
-            setAttachments([]);
+            const raf = requestAnimationFrame(() => setEntered(true));
+            return () => {
+                cancelAnimationFrame(raf);
+                setEntered(false);
+            };
         }
+        setEntered(false);
+        setAttachments([]);
+        return undefined;
     }, [open, property?.id]);
 
     if (!property) return null;
 
+    const visible = open && entered;
+
     return (
-        <Drawer
-            anchor="bottom"
-            open={open}
-            onClose={onClose}
-            ModalProps={{ BackdropProps: { sx: { bgcolor: 'transparent' } } }}
-            PaperProps={{
-                sx: {
-                    borderTopLeftRadius: 20,
-                    borderTopRightRadius: 20,
-                    maxHeight: '65vh',
-                    pb: 'env(safe-area-inset-bottom)',
-                },
+        // Обёртка НЕ перехватывает клики — свободная область пропускает их на карту
+        <Box
+            sx={{
+                position: 'absolute',
+                left: 0, right: 0, bottom: 0,
+                display: 'flex',
+                justifyContent: 'center',
+                pointerEvents: 'none',
+                zIndex: 1100,
+                px: { xs: 1, md: 2 },
+                pb: { xs: 1.25, md: 2 },
             }}
         >
-            <Box sx={{ display: 'flex', justifyContent: 'center', pt: 1, pb: 1 }}>
-                <Box sx={{ width: 36, height: 4, borderRadius: 2, bgcolor: 'grey.300' }} />
-            </Box>
+            <Box sx={{
+                pointerEvents: 'auto',
+                width: '100%',
+                maxWidth: 560,
+                bgcolor: '#FFFFFF',
+                borderRadius: '20px 20px 16px 16px',
+                boxShadow: '0 -6px 40px rgba(15, 23, 42, 0.22)',
+                borderTop: '3px solid var(--accent-turquoise)',
+                overflow: 'hidden',
+                transform: visible ? 'translateY(0)' : 'translateY(110%)',
+                opacity: visible ? 1 : 0,
+                // Пружинная анимация (ease-out-back) + плавное появление
+                transition: 'transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 200ms ease-out',
+            }}>
+                {/* Ручка перетаскивания (визуальная) */}
+                <Box sx={{ display: 'flex', justifyContent: 'center', pt: 1.25, pb: 0.5 }}>
+                    <Box sx={{ width: 40, height: 4, borderRadius: 2, bgcolor: 'rgba(15, 23, 42, 0.18)' }} />
+                </Box>
 
-            <Box sx={{ px: 2, pb: 1 }}>
-                <Stack direction="row" alignItems="flex-start" justifyContent="space-between" spacing={1}>
-                    <Box sx={{ minWidth: 0 }}>
-                        <Typography variant="subtitle1" fontWeight={700}>
-                            {property.title}
-                        </Typography>
-                        <Typography variant="body2" color="text.secondary">
-                            {property.address}
-                        </Typography>
-                        {property.author && (
-                            <Typography variant="caption" color="primary.main" sx={{ display: 'block', mt: 0.5, fontWeight: 500 }}>
-                                Zgłaszający: {property.author.firstName} ({property.author.email})
+                {/* Zdjęcie zgłoszenia — załącznik z bazy lub tematyczna fotoplastyka */}
+                <ReportPhoto report={property} height={150} />
+                <Box sx={{ px: 2.25, pb: 1, pt: 1.5 }}>
+                    <Stack direction="row" alignItems="flex-start" justifyContent="space-between" spacing={1}>
+                        <Box sx={{ minWidth: 0 }}>
+                            <Stack direction="row" spacing={0.75} sx={{ mb: 0.75, flexWrap: 'wrap', gap: 0.5 }}>
+                                <Chip
+                                    label={tStatus(property.status)}
+                                    size="small"
+                                    sx={{
+                                        bgcolor: `${STATUS_COLORS[property.status] || '#757575'}1A`,
+                                        color: STATUS_COLORS[property.status] || '#757575',
+                                        fontWeight: 800,
+                                        height: 22,
+                                        whiteSpace: 'nowrap',
+                                    }}
+                                />
+                                <Chip
+                                    label={tCategory(property.category)}
+                                    size="small"
+                                    variant="outlined"
+                                    sx={{ height: 22, whiteSpace: 'nowrap' }}
+                                />
+                            </Stack>
+                            <Typography variant="subtitle1" fontWeight={800} sx={{ color: 'var(--text-primary)' }}>
+                                {property.title}
                             </Typography>
-                        )}
-                    </Box>
-                    <IconButton size="small" onClick={onClose} aria-label="Zamknij">
-                        <CloseIcon fontSize="small" />
-                    </IconButton>
-                </Stack>
-            </Box>
+                            <Stack direction="row" alignItems="center" spacing={0.5} sx={{ mt: 0.5, color: 'var(--text-secondary)' }}>
+                                <LocationOnOutlinedIcon sx={{ fontSize: 15 }} />
+                                <Typography variant="body2" noWrap>
+                                    {property.address}
+                                </Typography>
+                            </Stack>
+                            {property.author && (
+                                <Typography variant="caption" color="primary.main" sx={{ display: 'block', mt: 0.5, fontWeight: 500 }}>
+                                    {t('report.detail.author', { name: `${property.author.firstName} (${property.author.email})` })}
+                                </Typography>
+                            )}
+                        </Box>
+                        <IconButton size="small" onClick={onClose} aria-label="Zamknij" sx={{ flexShrink: 0 }}>
+                            <CloseIcon fontSize="small" />
+                        </IconButton>
+                    </Stack>
 
-            <Divider />
+                    <Divider sx={{ my: 1.25 }} />
 
-            <List disablePadding>
-                <ListItemButton>
-                    <ListItemIcon sx={{ minWidth: 40 }}>
-                        <InfoOutlinedIcon color="primary" />
-                    </ListItemIcon>
-                    <ListItemText
-                        primary={property.description || "Brak opisu"}
-                        primaryTypographyProps={{ fontSize: '0.9375rem', style: { whiteSpace: 'pre-wrap' } }}
-                    />
-                </ListItemButton>
-                <ListItemButton onClick={onToggleFavorite}>
-                    <ListItemIcon sx={{ minWidth: 40 }}>
-                        {property.isFavorite
-                            ? <BookmarkIcon color="primary" />
-                            : <BookmarkBorderIcon color="primary" />}
-                    </ListItemIcon>
-                    <ListItemText
-                        primary={property.isFavorite ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}
-                        primaryTypographyProps={{ fontSize: '0.9375rem' }}
-                    />
-                </ListItemButton>
-            </List>
+                    <Typography
+                        variant="body2"
+                        sx={{
+                            color: 'var(--text-secondary)',
+                            whiteSpace: 'pre-wrap',
+                            display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden',
+                        }}
+                    >
+                        {property.description || t('common.noDescription')}
+                    </Typography>
 
-            {attachments && attachments.length > 0 && (
-                <>
-                    <Divider />
-                    <Box sx={{ px: 2, pt: 1.5 }}>
-                        <Typography variant="overline" color="text.secondary" sx={{ letterSpacing: '0.08em' }}>
-                            ZAŁĄCZONE ZDJĘCIA
-                        </Typography>
-                        <Stack direction="row" spacing={1} sx={{ overflowX: 'auto', pb: 1, mt: 1 }}>
+                    {attachments && attachments.length > 0 && (
+                        <Stack direction="row" spacing={1} sx={{ overflowX: 'auto', pb: 1, mt: 1.25 }}>
                             {attachments.map((att) => (
                                 <Box
                                     key={att.id}
@@ -116,31 +147,35 @@ const PropertyBottomSheet = ({
                                     alt="Załącznik"
                                     onClick={() => setSelectedImage(`/api/complaints/attachments/${att.id}/download`)}
                                     sx={{
-                                        height: 100,
-                                        borderRadius: 1,
+                                        height: 88,
+                                        borderRadius: 1.5,
                                         objectFit: 'cover',
-                                        border: '1px solid',
-                                        borderColor: 'divider',
+                                        border: '1px solid rgba(15, 23, 42, 0.08)',
                                         cursor: 'pointer',
+                                        flexShrink: 0,
                                     }}
                                 />
                             ))}
                         </Stack>
-                    </Box>
-                </>
-            )}
+                    )}
 
-            <Box sx={{ p: 2, pt: 1 }}>
-                <Button
-                    variant="contained"
-                    fullWidth
-                    size="large"
-                    onClick={() => {
-                        navigate(`/zgloszenie/${property.id}`);
-                    }}
-                >
-                    Zobacz szczegóły
-                </Button>
+                    <Button
+                        variant="contained"
+                        fullWidth
+                        size="large"
+                        endIcon={<ArrowForwardIcon />}
+                        onClick={() => navigate(`/zgloszenie/${property.id}`)}
+                        sx={{
+                            mt: 1.5, mb: 1.5,
+                            bgcolor: 'var(--accent-turquoise)',
+                            fontWeight: 800,
+                            py: 1.25,
+                            '&:hover': { bgcolor: 'var(--accent-turquoise-hover)' },
+                        }}
+                    >
+                        {t('common.enterReport')}
+                    </Button>
+                </Box>
             </Box>
 
             {/* Modal ze zdjęciem */}
@@ -155,7 +190,7 @@ const PropertyBottomSheet = ({
                     <Box component="img" src={selectedImage} sx={{ width: '100%', height: 'auto', display: 'block', maxHeight: '90vh', objectFit: 'contain' }} />
                 </Box>
             </Dialog>
-        </Drawer>
+        </Box>
     );
 };
 
