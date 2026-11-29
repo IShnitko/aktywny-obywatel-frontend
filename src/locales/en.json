@@ -125,7 +125,8 @@
       "regulamin": "Terms of information processing on the portal",
       "privacy": "Privacy policy and personal data protection (GDPR)",
       "faq": "Frequently asked questions (FAQ)",
-      "media": "For the media"
+      "media": "For the media",
+      "accessibility": "Accessibility declaration"
     }
   },
   "status": {
@@ -625,8 +626,80 @@
         "externalStatus": "External status",
         "mapped": "Mapped",
         "verdict": "Verdict",
-        "payload": "JSON"
-      }
+        "payload": "JSON",
+        "adapter": "Adapter",
+        "lastAttempt": "Last attempt",
+        "externalRef": "External ref"
+      },
+      "testConnection": "Test connection",
+      "testing": "Testing…",
+      "testOk": "{{code}}: connection OK",
+      "testFail": "{{code}}: test failed (see label for details)",
+      "testError": "Connection test could not be executed",
+      "testNoDepartment": "No department ID for this institution (cannot be tested)",
+      "deliveriesTitle": "Delivery register — resilient pipeline (Phase 5)",
+      "deliveriesSubtitle": "Canonical delivery/delivery_attempt register: per-institution CircuitBreaker, Retry with backoff+jitter, TimeLimiter 5 s and automatic email fallback. Last attempt: SUCCESS / FAILED / TIMEOUT / CIRCUIT_OPEN / FALLBACK_EMAIL.",
+      "deliveriesEmpty": "No resilient-pipeline deliveries yet — create a complaint routed to an institution."
+    }
+  },
+  "a11y": {
+    "skipToContent": "Skip to main content",
+    "panel": {
+      "title": "Accessibility",
+      "highContrast": "High contrast",
+      "fontSize": "Text size"
+    },
+    "mapa": {
+      "pageTitle": "Report map",
+      "viewLabel": "Browsing mode",
+      "viewMap": "Map",
+      "viewList": "List (keyboard-accessible)",
+      "listTitle": "Reports — list",
+      "listEmpty": "No reports match the selected filters.",
+      "openReport": "Open report",
+      "reportsInView": "{{count}} reports in view",
+      "loadingReports": "Loading reports…",
+      "listHint": "The list uses the same filters as the map — every action is available via keyboard and screen reader."
+    },
+    "decl": {
+      "title": "Digital accessibility declaration",
+      "subtitle": "Digital accessibility information for the {{name}} service, prepared in accordance with the Polish Act of 4 April 2019 on digital accessibility of websites and mobile applications by public entities.",
+      "symbolHint": "The service provides assistive features: keyboard navigation, high contrast, text scaling up to 150% and screen reader support.",
+      "podmiot": "Entity ensuring digital accessibility",
+      "url": "Internet address of the service",
+      "dataPublikacja": "Publication date of the service",
+      "dataAktualizacja": "Date of the last service update",
+      "status": "Digital accessibility status",
+      "statusValue": "The service is partially compliant with WCAG 2.1 level AA",
+      "statusDetails": "Some elements of the service may not be fully accessible yet:",
+      "statusItem1": "some maps and video materials may lack full text alternatives;",
+      "statusItem2": "fragments of older PDF documents may be untagged.",
+      "statusAlternatives": "Inaccessible content is available in alternative forms — the contact below will provide assistance.",
+      "oswiadczenie": "Content of the declaration",
+      "oswiadczenieText": "The declaration was prepared on the basis of a self-assessment of the service carried out by the entity ensuring digital accessibility. The declaration takes into account WCAG 2.1 level AA conformance criteria and the requirements of the Polish Act of 4 April 2019 on digital accessibility.",
+      "metoda": "preparation method: self-assessment",
+      "dataSporzadzenie": "Date of preparation of the declaration",
+      "kontakt": "Accessibility contact",
+      "kontaktIntro": "Everyone has the right to request digital accessibility of this service or its elements. Please contact us:",
+      "kontaktAplikacja": "We respond to accessibility requests without undue delay, no later than 7 days from the date of the request. If this deadline is not possible, we will inform you of the nearest date of fulfilment, which may not exceed 2 months from the date of the request. Information updated: {{date}}.",
+      "procedura": "Barrier-free procedure",
+      "proceduraText": "If the entity refuses to fulfil the request for digital accessibility, the user may use the “barrier-free” procedure:",
+      "proceduraSteps": [
+        "Submit a request to provide digital accessibility of a service element (e-mail or phone from the “Accessibility contact” section).",
+        "After a refusal, submit a request to provide the inaccessible information in an alternative form.",
+        "In case of refusal or no response within the deadline — submit an intervention request to the Polish Ombudsman."
+      ],
+      "architektura": "Architectural accessibility of the premises",
+      "architekturaIntro": "The seat of the entity ensuring digital accessibility:",
+      "architekturaItems": [
+        "front entrance accessible for wheelchair users;",
+        "a lift available to all floors of the building;",
+        "parking for people with disabilities near the entrance;",
+        "a toilet adapted to the needs of people with disabilities."
+      ],
+      "appealTitle": "Complaint about lack of digital accessibility",
+      "appealText": "Everyone has the right to file a complaint against a public entity for failure to ensure digital accessibility. The complaint is submitted by e-mail to the contact address indicated in the “Accessibility contact” section. If necessary, administrative assistance may be used or the content of the complaint may be documented orally at the office.",
+      "footerNote": "Declaration updated: {{date}}"
     }
   }
 }

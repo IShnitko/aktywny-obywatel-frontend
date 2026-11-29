@@ -125,7 +125,8 @@
       "regulamin": "Regulamin przetwarzania informacji na portalu",
       "privacy": "Polityka prywatności i ochrony danych osobowych (RODO)",
       "faq": "Często zadawane pytania (FAQ)",
-      "media": "Dla mediów"
+      "media": "Dla mediów",
+      "accessibility": "Deklaracja dostępności"
     }
   },
   "status": {
@@ -625,8 +626,80 @@
         "externalStatus": "Status zewnętrzny",
         "mapped": "Zmapowany",
         "verdict": "Werdykt",
-        "payload": "JSON"
-      }
+        "payload": "JSON",
+        "adapter": "Adapter",
+        "lastAttempt": "Ostatnia próba",
+        "externalRef": "Ref. zewnętrzna"
+      },
+      "testConnection": "Testuj połączenie",
+      "testing": "Testuję…",
+      "testOk": "{{code}}: połączenie OK",
+      "testFail": "{{code}}: test nieudany (szczegóły w etykiecie)",
+      "testError": "Nie udało się wykonać testu połączenia",
+      "testNoDepartment": "Brak ID wydziału dla tej instytucji (nie może być testowana)",
+      "deliveriesTitle": "Rejestr dostarczeń — odporny pipeline (Faza 5)",
+      "deliveriesSubtitle": "Kanoniczny rejestr delivery/delivery_attempt: CircuitBreaker per instytucja, Retry z backoff+jitter, TimeLimiter 5 s i automatyczny fallback e-mail. Ostatnia próba: SUCCESS / FAILED / TIMEOUT / CIRCUIT_OPEN / FALLBACK_EMAIL.",
+      "deliveriesEmpty": "Brak dostarczeń z odpornego pipeline’u — utwórz zgłoszenie skierowane do instytucji."
+    }
+  },
+  "a11y": {
+    "skipToContent": "Przejdź do treści głównej",
+    "panel": {
+      "title": "Dostępność",
+      "highContrast": "Wysoki kontrast",
+      "fontSize": "Rozmiar tekstu"
+    },
+    "mapa": {
+      "pageTitle": "Mapa zgłoszeń",
+      "viewLabel": "Sposób przeglądania",
+      "viewMap": "Mapa",
+      "viewList": "Lista (dostępna z klawiatury)",
+      "listTitle": "Zgłoszenia — lista",
+      "listEmpty": "Brak zgłoszeń spełniających wybrane filtry.",
+      "openReport": "Otwórz zgłoszenie",
+      "reportsInView": "{{count}} zgłoszeń w widoku",
+      "loadingReports": "Ładowanie zgłoszeń…",
+      "listHint": "Lista zawiera te same filtry co mapa — wszystkie działania są dostępne z klawiatury i czytnika ekranu."
+    },
+    "decl": {
+      "title": "Deklaracja dostępności cyfrowej",
+      "subtitle": "Informacja o dostępności cyfrowej serwisu {{name}}, sporządzona zgodnie z ustawą z 4 kwietnia 2019 r. o dostępności cyfrowej stron internetowych i aplikacji mobilnych podmiotów publicznych.",
+      "symbolHint": "Serwis udostępnia funkcje pomocnicze: nawigację z klawiatury, wysoki kontrast, powiększenie tekstu do 150% oraz wsparcie czytników ekranu.",
+      "podmiot": "Podmiot zapewniający dostępność cyfrową",
+      "url": "Adres internetowy serwisu",
+      "dataPublikacja": "Data publikacji serwisu",
+      "dataAktualizacja": "Data ostatniej aktualizacji serwisu",
+      "status": "Status dostępności cyfrowej",
+      "statusValue": "Serwis jest częściowo zgodny z normą WCAG 2.1 poziom AA",
+      "statusDetails": "Część elementów serwisu może nie być jeszcze w pełni dostępna:",
+      "statusItem1": "niektóre mapy i materiały wideo mogą nie mieć pełnych alternatyw tekstowych;",
+      "statusItem2": "fragmenty starszych dokumentów PDF mogą być nieoznakowane.",
+      "statusAlternatives": "Treści niedostępne mają alternatywne formy — pomocy udziela kontakt podany poniżej.",
+      "oswiadczenie": "Treść oświadczenia",
+      "oswiadczenieText": "Oświadczenie sporządzono na podstawie samooceny serwisu przeprowadzonej przez podmiot zapewniający dostępność cyfrową. W deklaracji uwzględniono kryteria zgodności WCAG 2.1 poziom AA oraz wymagania ustawy z 4 kwietnia 2019 r. o dostępności cyfrowej stron internetowych i aplikacji mobilnych podmiotów publicznych.",
+      "metoda": "metoda sporządzenia: samoocena",
+      "dataSporzadzenie": "Data sporządzenia oświadczenia",
+      "kontakt": "Kontakt w sprawach dostępności",
+      "kontaktIntro": "Każdy ma prawo wystąpić z żądaniem zapewnienia dostępności cyfrowej tego serwisu lub jego elementów. Prosimy o kontakt:",
+      "kontaktAplikacja": "Na żądanie zapewnienia dostępności odpowiadamy niezwłocznie, najpóźniej w ciągu 7 dni od dnia wystąpienia z żądaniem. Jeżeli termin ten nie jest możliwy, informujemy o najbliższym terminie realizacji, który nie może być dłuższy niż 2 miesiące od daty żądania. Data aktualizacji informacji: {{date}}.",
+      "procedura": "Procedura bez barier",
+      "proceduraText": "W przypadku gdy podmiot odmówi realizacji żądania zapewnienia dostępności cyfrowej, użytkownik może skorzystać z procedury „bez barier”:",
+      "proceduraSteps": [
+        "Złożyć wniosek o zapewnienie dostępności cyfrowej elementu serwisu (e-mail lub telefon z sekcji „Kontakt w sprawach dostępności”).",
+        "Po odmowie złożyć wniosek o udostępnienie niedostępnej informacji w alternatywnej formie.",
+        "W przypadku odmowy lub braku reakcji na żądanie w terminie — złożyć wniosek o interwencję do Rzecznika Praw Obywatelskich."
+      ],
+      "architektura": "Dostępność architektoniczna siedziby",
+      "architekturaIntro": "Siedziba podmiotu zapewniającego dostępność cyfrową:",
+      "architekturaItems": [
+        "wejście do budynku od frontu, dostępne dla osób na wózkach;",
+        "windą dostępna na wszystkie kondygnacje budynku;",
+        "parking dla osób z niepełnosprawnościami przy wejściu do budynku;",
+        "toaleta dostosowana do potrzeb osób z niepełnosprawnościami."
+      ],
+      "appealTitle": "Skarga na brak dostępności cyfrowej",
+      "appealText": "Każdy ma prawo złożyć skargę na podmiot publiczny z powodu braku zapewnienia dostępności cyfrowej. Skargę składa się za pośrednictwem poczty elektronicznej na adres kontaktowy wskazany w sekcji „Kontakt w sprawach dostępności”. Jeżeli jest to konieczne, można skorzystać z pomocy kancelaryjnej albo udokumentować ustnie treść skargi w urzędzie.",
+      "footerNote": "Deklaracja zaktualizowana: {{date}}"
     }
   }
 }

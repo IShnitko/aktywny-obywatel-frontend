@@ -170,7 +170,7 @@ export default function InitiativePanel({ complaintId, qualified }) {
     }}>
       <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1, flexWrap: 'wrap', gap: 1 }}>
         <GroupAddIcon fontSize="small" sx={{ color: '#7C3AED' }} />
-        <Typography variant="subtitle1" fontWeight={700}>Inicjatywa mieszkańców</Typography>
+        <Typography component="h2" variant="subtitle1" fontWeight={700}>Inicjatywa mieszkańców</Typography>
         {active && <Chip size="small" label={STATE_LABELS[active.state] ?? active.state} sx={{ bgcolor: 'rgba(124, 58, 237, 0.1)', color: '#6D28D9', fontWeight: 700 }} />}
       </Stack>
 

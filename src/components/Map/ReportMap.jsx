@@ -147,6 +147,8 @@ const ReportMap = ({
                         key={report.id}
                         position={pos}
                         icon={createColoredIcon(STATUS_COLORS[report.status] ?? '#757575')}
+                        // Dostępna nazwa markera dla czytników ekranu (WCAG 4.1.2)
+                        title={report.title}
                         eventHandlers={{
                             click: () => onMarkerClick?.(report),
                         }}

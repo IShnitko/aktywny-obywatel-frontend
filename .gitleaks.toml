@@ -1,0 +1,6 @@
+# =============================================================================
+# Faza 6: konfiguracja Gitleaks (frontend). Rozszerza DOMYŚLNY zestaw reguł;
+# brak wyłączeń — frontend nie zawiera sekretów deweloperskich.
+# =============================================================================
+[extend]
+useDefault = true

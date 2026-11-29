@@ -1,6 +1,9 @@
 // websocketService.js — dyskusja na żywo (WF-44, WNF-18/19/24/26)
 // WebSocket służy wyłącznie do rozgłaszania; wysyłka idzie przez REST,
 // więc walidacja i autoryzacja są po stronie serwera w jednym miejscu.
+// Faza 2: sesja STOMP jest uwierzytelniana ciasteczkiem HttpOnly (ao_access)
+// z handshake SockJS — JavaScript nie ma dostępu do tokena, więc CONNECT nie
+// przesyła nagłówka Authorization.
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client/dist/sockjs';
 
@@ -11,12 +14,10 @@ function wsUrl() {
   return `${base}/ws`;
 }
 
-/** Nawiązuje połączenie STOMP z tokenem JWT w CONNECT (WNF-26). */
+/** Nawiązuje połączenie STOMP (uwierzytelnienie z ciasteczka sesyjnego w handshake). */
 export function connectDiscussion(onMessage) {
-  const token = localStorage.getItem('token');
   client = new Client({
     webSocketFactory: () => new SockJS(wsUrl()),
-    connectHeaders: token ? { Authorization: `Bearer ${token}` } : {},
     reconnectDelay: 5000,
     heartbeatIncoming: 10000,
     heartbeatOutgoing: 10000,

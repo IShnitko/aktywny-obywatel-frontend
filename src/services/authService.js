@@ -3,6 +3,10 @@ import api from '../config/api';
 const USE_MOCK = false;
 const delay = (ms) => new Promise((res) => setTimeout(res, ms));
 
+/**
+ * Autoryzacja (Faza 2): sesja w ciasteczkach HttpOnly wystawianych przez backend.
+ * Odpowiedzi login/refresh NIE zawierają tokenów – jedynie email + rolę.
+ */
 export const authService = {
   async login(email, password) {
     if (USE_MOCK) {
@@ -10,11 +14,26 @@ export const authService = {
       return {
         email: email,
         role: email === 'admin@aktywnyobywatel.pl' ? 'admin' : 'user',
-        token: 'mock-jwt-token-for-testing'
       };
     }
     const { data } = await api.post('/api/auth/login', { email, password });
-    return typeof data === 'string' ? { token: data } : data;
+    return data; // { email, role } – tokeny w ciasteczkach HttpOnly
+  },
+
+  /** Rotacja sesji: backend wymienia refresh token na nową parę ciasteczek. */
+  async refresh() {
+    const { data } = await api.post('/api/auth/refresh');
+    return data; // { email, role }
+  },
+
+  /** Wylogowanie: backend odwołuje refresh token i czyści ciasteczka. */
+  async logout() {
+    try {
+      await api.post('/api/auth/logout');
+    } catch (error) {
+      // Wylogowanie lokalne zawsze ma się udać (np. przy padającym backendzie)
+      console.warn('Logout request failed – ciasteczka wyczyszczone lokalnie', error);
+    }
   },
 
   async register(email, password, phoneNumber, firstName, lastName) {

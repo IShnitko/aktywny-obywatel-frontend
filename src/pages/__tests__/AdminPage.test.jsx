@@ -70,6 +70,9 @@ vi.mock('../../services/integrationApi', () => ({
         sendExternalStatus: vi.fn(),
         pullComplaints: vi.fn().mockResolvedValue([]),
         pushStatusByApiKey: vi.fn(),
+        // Faza 5: odporny pipeline dostarczeń + test połączenia
+        getDeliveries: vi.fn().mockResolvedValue([]),
+        testConnection: vi.fn(),
     },
 }));
 
@@ -173,6 +176,8 @@ describe('AdminPage Component (dashboard z bocznym menu)', () => {
         it('handles user profile termination sequences correctly', async () => {
             const user = userEvent.setup();
             adminService.deleteUser.mockResolvedValueOnce({ success: true });
+            // Faza 4 (RODO): usunięcie wymaga potwierdzenia (anonimizacja zamiast twardego DELETE)
+            const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
 
             renderWithTheme(<AdminPage />);
             await user.click(screen.getByText('Użytkownicy'));
@@ -181,13 +186,15 @@ describe('AdminPage Component (dashboard z bocznym menu)', () => {
                 expect(screen.getByText('jan@kowalski.pl')).toBeInTheDocument();
             });
 
-            const deleteButtons = screen.getAllByRole('button');
-            await user.click(deleteButtons[deleteButtons.length - 1]);
+            const deleteButton = await screen.findByRole('button', { name: /Usuń konto/ });
+            await user.click(deleteButton);
 
             await waitFor(() => {
                 expect(adminService.deleteUser).toHaveBeenCalledWith(1);
-                expect(toast.success).toHaveBeenCalledWith('Konto użytkownika usunięte.');
+                expect(toast.success).toHaveBeenCalledWith(
+                    expect.stringContaining('zanonimizowane'));
             });
+            confirmSpy.mockRestore();
         });
     });
 

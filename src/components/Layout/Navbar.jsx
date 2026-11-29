@@ -39,6 +39,7 @@ import { useLanguage } from '../../i18n/LanguageContext';
 import { gamificationService } from '../../services/gamificationService';
 import CityLogo from '../Common/CityLogo';
 import LanguageSwitcher from '../Common/LanguageSwitcher';
+import AccessibilityPanel from '../Common/AccessibilityPanel';
 import DemoRoleSwitcher from '../Auth/DemoRoleSwitcher';
 import SearchDialog from './SearchDialog';
 import toast from 'react-hot-toast';
@@ -515,6 +516,9 @@ const Navbar = () => {
                             )}
 
                             <NotificationsMenu />
+
+                            {/* Panel dostępności: wysoki kontrast + rozmiar tekstu (WCAG) */}
+                            <AccessibilityPanel />
 
                             {/* Przełącznik języka PL | EN | RU */}
                             <LanguageSwitcher />

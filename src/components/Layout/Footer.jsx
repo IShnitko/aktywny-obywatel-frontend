@@ -51,6 +51,7 @@ const Footer = ({ onErrorClick }) => {
         { label: t('footer.links.support'), to: '/wsparcie' },
         { label: t('footer.links.regulamin'), to: '/regulamin' },
         { label: t('footer.links.privacy'), to: '/polityka-prywatnosci' },
+        { label: t('footer.links.accessibility'), to: '/deklaracja-dostepnosci' },
         { label: t('footer.links.faq'), to: '/faq' },
         { label: t('footer.links.media'), to: '/dla-mediow' },
     ];

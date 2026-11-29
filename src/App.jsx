@@ -15,6 +15,7 @@ import VerificationPage from './pages/VerificationPage';
 import UserProfilePage from './pages/UserProfilePage';
 import theme from './theme';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { AccessibilityProvider } from './context/AccessibilityContext';
 import { LanguageProvider, useLanguage } from './i18n/LanguageContext';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
@@ -63,6 +64,7 @@ import FaqPage from './pages/FaqPage';
 import MediaPage from './pages/MediaPage';
 import AboutPage from './pages/AboutPage';
 import MyReportsPage from './pages/MyReportsPage';
+import AccessibilityDeclarationPage from './pages/AccessibilityDeclarationPage';
 
 // Dodatkowe strony
 import AplikacjePage from './pages/AplikacjePage';
@@ -295,6 +297,7 @@ const App = () => {
     return (
         <ThemeProvider theme={theme}>
             <CssBaseline />
+            <AccessibilityProvider>
             <LanguageProvider>
                 <PortalLocalizationProvider>
                 <AuthProvider>
@@ -331,6 +334,8 @@ const App = () => {
                                 <Route path="/faq" element={<FaqPage />} />
                                 <Route path="/dla-mediow" element={<MediaPage />} />
                                 <Route path="/o-aplikacji" element={<AboutPage />} />
+                                {/* Deklaracja dostępności cyfrowej (ustawa z 4.04.2019) */}
+                                <Route path="/deklaracja-dostepnosci" element={<AccessibilityDeclarationPage />} />
 
                                 {/* zalogowany */}
                                 <Route element={<ProtectedRoute />}>
@@ -370,6 +375,7 @@ const App = () => {
             </AuthProvider>
                 </PortalLocalizationProvider>
             </LanguageProvider>
+            </AccessibilityProvider>
         </ThemeProvider>
     );
 };

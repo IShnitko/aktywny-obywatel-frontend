@@ -1,11 +1,14 @@
 // PublicMapPage.jsx — pełnoekranowa mapa zgłoszeń pod globalnym headerem.
 // Pływające panele: filtry (statusy + kategorie z API), zoom, własna lokalizacja,
 // reset. Karta dolna (bottom sheet) nie blokuje mapy — wrapper pointer-events-none.
+// Faza 3 (WCAG 2.1 AA): przełącznik widoku „Mapa / Lista (dostępna z klawiatury)”
+// z tymi samymi filtrami i działaniami — pełny scenariusz dla użytkownika bez
+// myszy i z czytnikiem ekranu; licznik zgłoszeń w regionie aria-live.
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import {
     Box, IconButton, Fab, Stack, Typography, Checkbox, Button, Tooltip,
-    FormGroup, FormControlLabel, Chip, Divider, Skeleton,
+    FormGroup, FormControlLabel, Chip, Divider, Skeleton, Paper,
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import MyLocationIcon from '@mui/icons-material/MyLocation';
@@ -14,6 +17,9 @@ import AddIcon from '@mui/icons-material/Add';
 import RemoveIcon from '@mui/icons-material/Remove';
 import FilterAltOffOutlinedIcon from '@mui/icons-material/FilterAltOffOutlined';
 import RestartAltOutlinedIcon from '@mui/icons-material/RestartAltOutlined';
+import MapIcon from '@mui/icons-material/Map';
+import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 
 import ReportMap from '../components/Map/ReportMap';
 import PropertyBottomSheet from '../components/Map/PropertyBottomSheet';
@@ -21,6 +27,8 @@ import { STATUS_LABELS, STATUS_COLORS } from '../config/mapConfig';
 import { complaintService } from '../services/complaintService';
 import { adminService } from '../services/adminService';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../i18n/LanguageContext';
+import { visuallyHidden } from '../utils/a11y';
 
 const ALL_STATUSES = ['NEW', 'ROUTED', 'IN_PROGRESS', 'RESOLVED', 'ARCHIVED'];
 
@@ -30,10 +38,13 @@ const HEADER_OFFSET = { xs: 62, md: 68 };
 const PublicMapPage = () => {
     const { user } = useAuth();
     const navigate = useNavigate();
+    const { t, tStatus, tCategory } = useLanguage();
     const [filtersOpen, setFiltersOpen] = useState(false);
     const [reports, setReports] = useState([]);
     const [loading, setLoading] = useState(true);
     const [selected, setSelected] = useState(null);
+    // Faza 3: tryb przeglądania — „mapa” (domyślny) lub „lista” dostępna z klawiatury
+    const [view, setView] = useState('mapa');
     // Domyślnie wszystkie statusy — filtrów brak, badge „Filtry” wyzerowany
     const [visibleStatuses, setVisibleStatuses] = useState(ALL_STATUSES);
     const [categoryFilter, setCategoryFilter] = useState('');
@@ -141,6 +152,9 @@ const PublicMapPage = () => {
                 bgcolor: '#DDE6EA',
             }}
         >
+            {/* Nagłówek strony — wizualnie ukryty, unikalny h1 dla czytników ekranu */}
+            <Typography component="h1" sx={visuallyHidden}>{t('a11y.mapa.pageTitle')}</Typography>
+
             {/* ===== Pływający panel lewy: zamknięcie + filtry =====
                  Renderowany przed mapą, aby przycisk zamknięcia był pierwszym
                  przyciskiem w DOM (spójność z testem nawigacji). */}
@@ -280,7 +294,59 @@ const PublicMapPage = () => {
 
 
 
-            {/* ===== Pływający panel prawy: zoom / lokalizacja / reset widoku ===== */}
+            {/* ===== Przełącznik widoku: Mapa / Lista (WCAG — pełna alternatywa mapy) =====
+                 Po panelu lewym w DOM: przycisk zamknięcia mapy pozostaje pierwszym
+                 przyciskiem strony (spójność z testem nawigacji). */}
+            <Box sx={{
+                position: 'absolute',
+                top: 12, left: '50%',
+                transform: 'translateX(-50%)',
+                zIndex: 1000,
+                display: 'flex',
+                bgcolor: '#fff',
+                borderRadius: '12px',
+                boxShadow: 'var(--shadow-card)',
+                border: '1px solid rgba(15, 23, 42, 0.08)',
+                p: 0.5,
+                maxWidth: 'calc(100% - 24px)',
+            }} role="group" aria-label={t('a11y.mapa.viewLabel')}>
+                <Button
+                    size="small"
+                    aria-pressed={view === 'mapa'}
+                    onClick={() => setView('mapa')}
+                    startIcon={<MapIcon sx={{ fontSize: 18 }} />}
+                    sx={{
+                        textTransform: 'none', fontWeight: 800, borderRadius: '10px',
+                        px: { xs: 1.25, sm: 2 },
+                        minWidth: 0, whiteSpace: 'nowrap',
+                        bgcolor: view === 'mapa' ? 'var(--accent-turquoise)' : 'transparent',
+                        color: view === 'mapa' ? '#fff' : 'var(--text-primary)',
+                        '&:hover': { bgcolor: view === 'mapa' ? 'var(--accent-turquoise-hover)' : 'var(--bg-secondary)' },
+                    }}
+                >
+                    {t('a11y.mapa.viewMap')}
+                </Button>
+                <Button
+                    size="small"
+                    aria-pressed={view === 'lista'}
+                    onClick={() => setView('lista')}
+                    startIcon={<FormatListBulletedIcon sx={{ fontSize: 18 }} />}
+                    sx={{
+                        textTransform: 'none', fontWeight: 800, borderRadius: '10px',
+                        px: { xs: 1.25, sm: 2 },
+                        minWidth: 0, whiteSpace: 'nowrap',
+                        bgcolor: view === 'lista' ? 'var(--accent-turquoise)' : 'transparent',
+                        color: view === 'lista' ? '#fff' : 'var(--text-primary)',
+                        '&:hover': { bgcolor: view === 'lista' ? 'var(--accent-turquoise-hover)' : 'var(--bg-secondary)' },
+                    }}
+                >
+                    {t('a11y.mapa.viewList')}
+                </Button>
+            </Box>
+
+            {/* ===== Pływający panel prawy: zoom / lokalizacja / reset widoku =====
+                 Tylko w trybie mapy — w widoku listy sterowanie mapą nie ma sensu. */}
+            {view === 'mapa' && (
             <Stack
                 spacing={1.25}
                 sx={{
@@ -314,10 +380,12 @@ const PublicMapPage = () => {
                     </Tooltip>
                 </Stack>
             </Stack>
+            )}
 
 
 
-            {/* Licznik zgłoszeń w widoku */}
+            {/* Licznik zgłoszeń w widoku — region aria-live: zmiany filtra i widoku
+                odczytuje czytnik ekranu (WCAG 4.1.3 Status Messages) */}
             <Box sx={{
                 position: 'absolute',
                 bottom: 12, left: 12,
@@ -329,20 +397,124 @@ const PublicMapPage = () => {
                 px: 1.5, py: 0.75,
                 boxShadow: 'var(--shadow-card)',
             }}>
-                <Typography variant="caption" sx={{ fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>
-                    {loading ? 'Ładowanie zgłoszeń…' : `${filteredReports.length} zgłoszeń w widoku`}
+                <Typography variant="caption" sx={{ fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap' }} role="status" aria-live="polite">
+                    {loading
+                        ? t('a11y.mapa.loadingReports')
+                        : t('a11y.mapa.reportsInView', { count: filteredReports.length })}
                 </Typography>
             </Box>
 
 
 
-            {/* Mapa — globalny header pozostaje widoczny nad nią */}
-            <ReportMap
-                reports={filteredReports}
-                onMarkerClick={handleMarkerClick}
-                onBoundsChange={handleBoundsChange}
-                onMapReady={handleMapReady}
-            />
+            {/* Mapa — globalny header pozostaje widoczny nad nią (tylko tryb mapy) */}
+            {view === 'mapa' && (
+                <ReportMap
+                    reports={filteredReports}
+                    onMarkerClick={handleMarkerClick}
+                    onBoundsChange={handleBoundsChange}
+                    onMapReady={handleMapReady}
+                />
+            )}
+
+            {/* ===== Widok listy — pełna dostępna z klawiatury alternatywa mapy =====
+                Te same dane i filtry co mapa: każdy scenariusz (filtr → wybór →
+                szczegóły) da się przejść bez myszy i z czytnikiem ekranu. */}
+            {view === 'lista' && (
+                <Box
+                    component="section"
+                    aria-label={t('a11y.mapa.listTitle')}
+                    sx={{
+                        position: 'absolute',
+                        inset: 0,
+                        overflowY: 'auto',
+                        bgcolor: 'var(--bg-primary)',
+                        px: { xs: 1.5, md: 3 },
+                        py: { xs: 8, md: 9 },
+                    }}
+                >
+                    <Stack spacing={2} sx={{ maxWidth: 760, mx: 'auto', mb: 2 }}>
+                        <Typography component="h2" variant="h4" fontWeight={800} sx={{ color: 'var(--text-primary)', fontSize: { xs: '1.35rem', md: '1.7rem' } }}>
+                            {t('a11y.mapa.listTitle')}
+                        </Typography>
+                        <Typography variant="body2" sx={{ color: 'var(--text-secondary)', lineHeight: 1.7 }}>
+                            {t('a11y.mapa.listHint')}
+                        </Typography>
+                    </Stack>
+
+                    {!loading && filteredReports.length === 0 && (
+                        <Typography role="status" aria-live="polite" sx={{ maxWidth: 760, mx: 'auto', color: 'var(--text-secondary)' }}>
+                            {t('a11y.mapa.listEmpty')}
+                        </Typography>
+                    )}
+
+                    <Stack spacing={1.5} sx={{ maxWidth: 760, mx: 'auto' }}>
+                        {filteredReports.map((report) => (
+                            <Paper
+                                key={report.id}
+                                component="article"
+                                aria-labelledby={`map-list-item-${report.id}`}
+                                sx={{
+                                    p: { xs: 1.75, md: 2.25 },
+                                    borderRadius: 'var(--radius-card)',
+                                    border: '1px solid rgba(15, 23, 42, 0.08)',
+                                    boxShadow: 'var(--shadow-card)',
+                                    bgcolor: '#fff',
+                                }}
+                            >
+                                <Stack direction={{ xs: 'column', md: 'row' }} spacing={{ xs: 1.25, md: 2 }} alignItems={{ md: 'center' }}>
+                                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                                        <Stack direction="row" spacing={0.75} sx={{ mb: 0.75, flexWrap: 'wrap', gap: 0.5 }}>
+                                            <Chip
+                                                label={tStatus(report.status)}
+                                                size="small"
+                                                sx={{
+                                                    bgcolor: `${STATUS_COLORS[report.status] || '#757575'}1A`,
+                                                    color: STATUS_COLORS[report.status] || '#757575',
+                                                    fontWeight: 800,
+                                                    whiteSpace: 'nowrap',
+                                                }}
+                                            />
+                                            <Chip label={tCategory(report.category)} size="small" variant="outlined" sx={{ whiteSpace: 'nowrap' }} />
+                                        </Stack>
+                                        <Typography
+                                            component="h3"
+                                            id={`map-list-item-${report.id}`}
+                                            sx={{ fontWeight: 800, color: 'var(--text-primary)', fontSize: '1rem', mb: 0.5 }}
+                                        >
+                                            {report.title}
+                                        </Typography>
+                                        <Typography variant="body2" sx={{ color: 'var(--text-secondary)', whiteSpace: 'pre-wrap', mb: 0.5 }}>
+                                            {report.address?.displayName
+                                                || (report.address?.street ? `${report.address.street} ${report.address.houseNumber || ''}`.trim() : '')}
+                                        </Typography>
+                                        {report.createdAt && (
+                                            <Typography variant="caption" sx={{ color: 'var(--text-secondary)', display: 'block' }}>
+                                                {new Date(report.createdAt).toLocaleDateString('pl-PL')}
+                                            </Typography>
+                                        )}
+                                    </Box>
+                                    <Button
+                                        variant="contained"
+                                        component={RouterLink}
+                                        to={`/zgloszenie/${report.id}`}
+                                        endIcon={<ArrowForwardIcon />}
+                                        sx={{
+                                            bgcolor: 'var(--accent-turquoise)',
+                                            fontWeight: 800,
+                                            textTransform: 'none',
+                                            alignSelf: { md: 'center' },
+                                            flexShrink: 0,
+                                            '&:hover': { bgcolor: 'var(--accent-turquoise-hover)' },
+                                        }}
+                                    >
+                                        {t('a11y.mapa.openReport')}
+                                    </Button>
+                                </Stack>
+                            </Paper>
+                        ))}
+                    </Stack>
+                </Box>
+            )}
 
             {/* Dolna karta szczegółów — nie blokuje przesuwania mapy */}
             <PropertyBottomSheet

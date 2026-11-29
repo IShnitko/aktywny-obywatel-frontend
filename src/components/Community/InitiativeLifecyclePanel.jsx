@@ -537,7 +537,7 @@ const InitiativeLifecyclePanel = ({ complaint, complaintId, onResolved }) => {
                 <Stack direction="row" spacing={1.5} alignItems="flex-start">
                     <SectionIcon icon={LightbulbOutlinedIcon} />
                     <Box sx={{ flex: 1 }}>
-                        <Typography variant="subtitle1" fontWeight={700}>
+                        <Typography component="h2" variant="subtitle1" fontWeight={700}>
                             Inicjatywa mieszkańców
                         </Typography>
                         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>

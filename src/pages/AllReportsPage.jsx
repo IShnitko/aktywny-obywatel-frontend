@@ -71,7 +71,7 @@ const AllReportsPage = () => {
 
     return (
         <Container maxWidth="lg" sx={{ py: { xs: 3, md: 5 } }}>
-            <Typography variant="h4" fontWeight={800} sx={{ color: 'var(--text-primary)' }}>
+            <Typography component="h1" variant="h4" fontWeight={800} sx={{ color: 'var(--text-primary)' }}>
                 {t('pages.reports.title')}
             </Typography>
             <Typography variant="body2" sx={{ color: 'var(--text-secondary)', mt: 0.5, mb: 3 }}>

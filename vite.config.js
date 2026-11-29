@@ -11,6 +11,14 @@ export default defineConfig({
         changeOrigin: true,
         secure: false
       },
+      // Faza 2: WebSocket/SockJS przez ten sam origin – ciasteczka sesyjne
+      // (ao_access HttpOnly) idą w handshake, sesja STOMP uwierzytelnia się na backendzie.
+      '/ws': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+        secure: false,
+        ws: true
+      },
     },
   },
   build: {

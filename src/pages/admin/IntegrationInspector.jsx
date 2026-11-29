@@ -15,6 +15,7 @@ import ReplayOutlinedIcon from '@mui/icons-material/ReplayOutlined';
 import CodeOutlinedIcon from '@mui/icons-material/CodeOutlined';
 import RefreshOutlinedIcon from '@mui/icons-material/RefreshOutlined';
 import BugReportOutlinedIcon from '@mui/icons-material/BugReportOutlined';
+import NetworkCheckOutlinedIcon from '@mui/icons-material/NetworkCheckOutlined';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { integrationApi } from '../../services/integrationApi';
 import toast from 'react-hot-toast';
@@ -48,6 +49,19 @@ const StatusChip = ({ status }) => {
     return <Chip size="small" label={status} sx={{ fontWeight: 800, fontSize: '0.6rem', bgcolor: meta.bg, color: meta.color }} />;
 };
 
+// Faza 5: etykiety i kolory wyniku „Testuj połączenie"
+const testResultMeta = (result) => {
+    if (result.ok) return { color: '#047857', bg: 'rgba(5, 150, 105, 0.1)' };
+    if (result.authValid === false) return { color: '#B91C1C', bg: 'rgba(220, 38, 38, 0.1)' };
+    return { color: '#B45309', bg: 'rgba(180, 83, 9, 0.12)' };
+};
+const testResultLabel = (result) => {
+    if (result.ok) return `OK · ${result.latencyMs} ms`;
+    if (result.authValid === false) return '401/403';
+    if (result.reachable) return `HTTP ${result.httpStatus ?? '—'}`;
+    return 'NO RESP';
+};
+
 const JsonDialog = ({ data, onClose }) => (
     <Dialog open={Boolean(data)} onClose={onClose} maxWidth="md" fullWidth>
         <DialogTitle sx={{ fontWeight: 800 }}>{data?.title}</DialogTitle>
@@ -78,22 +92,28 @@ const IntegrationInspector = ({ exchange }) => {
     const [simulator, setSimulator] = useState([]);
     const [outbox, setOutbox] = useState([]);
     const [inboundLog, setInboundLog] = useState([]);
+    const [deliveries, setDeliveries] = useState([]);
     const [loading, setLoading] = useState(true);
     const [retryBusy, setRetryBusy] = useState(null);
     const [jsonView, setJsonView] = useState(null);
     const [modeBusy, setModeBusy] = useState(null);
+    // Faza 5: „Testuj połączenie" — wynik per instytucja (ok/auth/latencja/status)
+    const [testBusy, setTestBusy] = useState(null);
+    const [testResults, setTestResults] = useState({});
 
     const refresh = useCallback(async (silent = true) => {
         if (!silent) setLoading(true);
         try {
-            const [sim, out, log] = await Promise.all([
+            const [sim, out, log, del] = await Promise.all([
                 integrationApi.getSimulator().catch(() => []),
                 integrationApi.getOutbox().catch(() => []),
                 integrationApi.getInboundLog().catch(() => []),
+                integrationApi.getDeliveries().catch(() => []),
             ]);
             setSimulator(Array.isArray(sim) ? sim : []);
             setOutbox(Array.isArray(out) ? out : []);
             setInboundLog(Array.isArray(log) ? log : []);
+            setDeliveries(Array.isArray(del) ? del : []);
         } finally {
             if (!silent) setLoading(false);
         }
@@ -132,6 +152,30 @@ const IntegrationInspector = ({ exchange }) => {
             toast.error(detail || t('admin.integration.retryError'));
         } finally {
             setRetryBusy(null);
+        }
+    };
+
+    // Faza 5: POST /api/admin/institutions/{id}/test-connection — dostępność
+    // + autoryzacja systemu instytucji (SSRF-guard; OAuth client_credentials pełny przepływ)
+    const testConnection = async (inst) => {
+        if (!inst.departmentId) {
+            toast.error(t('admin.integration.testNoDepartment'));
+            return;
+        }
+        setTestBusy(inst.code);
+        try {
+            const result = await integrationApi.testConnection(inst.departmentId);
+            setTestResults((prev) => ({ ...prev, [inst.code]: result }));
+            if (result.ok) {
+                toast.success(t('admin.integration.testOk', { code: inst.code }));
+            } else {
+                toast.error(t('admin.integration.testFail', { code: inst.code }));
+            }
+        } catch (err) {
+            const detail = err?.response?.data?.message;
+            toast.error(detail || t('admin.integration.testError'));
+        } finally {
+            setTestBusy(null);
         }
     };
 
@@ -238,6 +282,36 @@ const IntegrationInspector = ({ exchange }) => {
                                             </ToggleButton>
                                         ))}
                                     </ToggleButtonGroup>
+                                    {/* Faza 5: test połączenia — dostępność + autoryzacja */}
+                                    <Stack direction="row" spacing={0.75} alignItems="center" sx={{ flexShrink: 0 }}>
+                                        <Button
+                                            size="small"
+                                            variant="outlined"
+                                            startIcon={<NetworkCheckOutlinedIcon />}
+                                            disabled={testBusy === inst.code}
+                                            onClick={() => testConnection(inst)}
+                                            sx={{ textTransform: 'none', fontWeight: 700, fontSize: '0.7rem', px: 1.25, py: 0.4 }}
+                                            aria-label={`${t('admin.integration.testConnection')} ${inst.code}`}
+                                        >
+                                            {testBusy === inst.code
+                                                ? t('admin.integration.testing')
+                                                : t('admin.integration.testConnection')}
+                                        </Button>
+                                        {testResults[inst.code] && (
+                                            <Tooltip title={`${testResults[inst.code].message} (${testResults[inst.code].target ?? '—'})`}>
+                                                <Chip
+                                                    size="small"
+                                                    aria-live="polite"
+                                                    label={testResultLabel(testResults[inst.code])}
+                                                    sx={{
+                                                        fontWeight: 800, fontSize: '0.58rem',
+                                                        bgcolor: testResultMeta(testResults[inst.code]).bg,
+                                                        color: testResultMeta(testResults[inst.code]).color,
+                                                    }}
+                                                />
+                                            </Tooltip>
+                                        )}
+                                    </Stack>
                                 </Stack>
                             );
                         })}
@@ -310,6 +384,75 @@ const IntegrationInspector = ({ exchange }) => {
                                         </TableCell>
                                     </TableRow>
                                 ))}
+                            </TableBody>
+                        </Table>
+                    </Box>
+                )}
+            </Paper>
+
+            {/* Faza 5: kanoniczny rejestr dostarczeń (delivery + delivery_attempt) */}
+            <Paper sx={{ p: 2, borderRadius: '16px', border: '1px solid rgba(15, 23, 42, 0.06)' }}>
+                <Typography variant="subtitle1" fontWeight={800} gutterBottom>
+                    {t('admin.integration.deliveriesTitle')} ({deliveries.length})
+                </Typography>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
+                    {t('admin.integration.deliveriesSubtitle')}
+                </Typography>
+                {loading ? (
+                    <Skeleton height={90} />
+                ) : deliveries.length === 0 ? (
+                    <Alert severity="info">{t('admin.integration.deliveriesEmpty')}</Alert>
+                ) : (
+                    <Box sx={{ overflowX: 'auto' }}>
+                        <Table size="small">
+                            <TableHead>
+                                <TableRow>
+                                    <TableCell>{t('admin.integration.tbl.complaint')}</TableCell>
+                                    <TableCell>{t('admin.integration.tbl.institution')}</TableCell>
+                                    <TableCell>{t('admin.integration.tbl.adapter')}</TableCell>
+                                    <TableCell>{t('admin.integration.tbl.status')}</TableCell>
+                                    <TableCell>{t('admin.integration.tbl.attempts')}</TableCell>
+                                    <TableCell>{t('admin.integration.tbl.lastAttempt')}</TableCell>
+                                    <TableCell>{t('admin.integration.tbl.externalRef')}</TableCell>
+                                </TableRow>
+                            </TableHead>
+                            <TableBody>
+                                {deliveries.slice(0, 15).map((row) => {
+                                    const log = Array.isArray(row.attemptsLog) ? row.attemptsLog : [];
+                                    const lastAttempt = log.length > 0 ? log[log.length - 1] : null;
+                                    return (
+                                        <TableRow key={row.id} hover>
+                                            <TableCell>#{row.complaintId}</TableCell>
+                                            <TableCell>
+                                                <Typography variant="caption" fontWeight={700}>{row.institutionCode}</Typography>
+                                                <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                                                    {row.institutionName?.slice(0, 30)}
+                                                </Typography>
+                                            </TableCell>
+                                            <TableCell>
+                                                <Chip size="small" label={`${row.channel}${row.adapter ? ` · ${row.adapter}` : ''}`}
+                                                    sx={{ fontWeight: 800, fontSize: '0.55rem', bgcolor: 'rgba(67, 56, 202, 0.1)', color: '#4338CA' }} />
+                                            </TableCell>
+                                            <TableCell><StatusChip status={row.status} /></TableCell>
+                                            <TableCell>{row.attempts}</TableCell>
+                                            <TableCell>
+                                                {lastAttempt ? (
+                                                    <Tooltip title={lastAttempt.detail}>
+                                                        <Typography variant="caption" sx={{ fontFamily: 'monospace', display: 'block', maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                            {lastAttempt.outcome}
+                                                            {lastAttempt.statusCode ? ` (${lastAttempt.statusCode})` : ''}
+                                                        </Typography>
+                                                    </Tooltip>
+                                                ) : '—'}
+                                            </TableCell>
+                                            <TableCell>
+                                                <Typography variant="caption" sx={{ fontFamily: 'monospace' }}>
+                                                    {row.externalRef ?? '—'}
+                                                </Typography>
+                                            </TableCell>
+                                        </TableRow>
+                                    );
+                                })}
                             </TableBody>
                         </Table>
                     </Box>

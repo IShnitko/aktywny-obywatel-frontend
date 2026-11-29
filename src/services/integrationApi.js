@@ -27,6 +27,13 @@ export const integrationApi = {
         api.post('/api/integration/status', body, { headers: { 'X-Api-Key': apiKey } }).then((r) => r.data),
     pushObjectionByApiKey: (apiKey, body) =>
         api.post('/api/integration/objection', body, { headers: { 'X-Api-Key': apiKey } }).then((r) => r.data),
+
+    // --- Faza 5: odporny pipeline dostarczeń i integracje instytucji ---
+    // Test dostępności + autoryzacji systemu instytucji (SSRF-guard, POST)
+    testConnection: (departmentId) =>
+        api.post(`/api/admin/institutions/${departmentId}/test-connection`).then((r) => r.data),
+    // Kanoniczny rejestr dostarczeń (delivery + delivery_attempt z rozliczeniem prób)
+    getDeliveries: () => api.get('/api/admin/integration/deliveries').then((r) => r.data),
 };
 
 export default integrationApi;

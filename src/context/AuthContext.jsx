@@ -1,53 +1,46 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { authService } from '../services/authService';
 import { userService } from '../services/userService';
-import { isDemoAdminCredentials, buildDemoAdminToken, buildDemoAdminProfile } from '../config/demoAdmin';
+import { isDemoAdminCredentials, buildDemoAdminProfile } from '../config/demoAdmin';
 
+/**
+ * Sesja użytkownika (Faza 2): tokeny nie istnieją po stronie JavaScriptu —
+ * backend wystawia je w ciasteczkach HttpOnly (ao_access + ao_refresh).
+ * Stan konta (profil + rola) odświeżany przez GET /api/users/profile;
+ * 401 obsługuje klient API cichą rotacją sesji (/api/auth/refresh).
+ */
 const AuthContext = createContext();
+
+const applyRole = (profile) => {
+    if (profile.isAdmin) {
+        profile.role = 'admin';
+    } else if (profile.isModerator) {
+        profile.role = 'moderator';
+    } else {
+        profile.role = 'user';
+    }
+    return profile;
+};
 
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
-    const [token, setToken] = useState(localStorage.getItem('token'));
-
-    const parseJwt = (token) => {
-        try {
-            return JSON.parse(atob(token.split('.')[1]));
-        } catch (e) {
-            return null;
-        }
-    };
 
     useEffect(() => {
         const initializeAuth = async () => {
-            const savedToken = localStorage.getItem('token');
-            if (savedToken) {
-                setToken(savedToken);
+            try {
+                // Sesja istnieje, jeśli backend ma ważne ciasteczka ao_access/ao_refresh
+                const profile = applyRole(await userService.getCurrentProfile());
+                setUser(profile);
+            } catch (error) {
+                // Access token wygasł? – jedna cicha próba rotacji sesji
                 try {
-                    const profile = await userService.getCurrentProfile();
-                    if (profile.isAdmin) {
-                        profile.role = 'admin';
-                    } else if (profile.isModerator) {
-                        profile.role = 'moderator';
-                    } else {
-                        profile.role = 'user';
-                    }
+                    await authService.refresh();
+                    const profile = applyRole(await userService.getCurrentProfile());
                     setUser(profile);
-                } catch (error) {
-                    console.error('Failed to load user profile:', error);
-                    const tokenData = parseJwt(savedToken);
-                    console.log('Token data:', tokenData);
-                    // Token demo-administratora (syntetyczny) — nie ma profilu w API,
-                    // ale lokalnie pełni rolę ADMIN do testów panelu.
-                    if (tokenData?.role === 'ADMIN' || tokenData?.demo) {
-                        setUser(buildDemoAdminProfile());
-                    } else {
-                        setUser({
-                            id: 1, // Fallback ID
-                            email: tokenData?.sub || 'user@example.com',
-                            role: 'user' // Default role
-                        });
-                    }
+                } catch (refreshError) {
+                    // Brak sesji (gość) – normalny stan dla niezalogowanego
+                    console.debug('Brak aktywnej sesji (gość):', refreshError?.response?.status);
                 }
             }
             setLoading(false);
@@ -58,20 +51,9 @@ export const AuthProvider = ({ children }) => {
 
     const login = async (email, password) => {
         try {
-            // Раньше для этого аккаунта была mock-заглушка (fake JWT) — теперь
-            // admin@test.pl существует в реальной базе и логинится через backend.
             const result = await authService.login(email, password);
-            setToken(result.token);
-            localStorage.setItem('token', result.token);
             try {
-                const profile = await userService.getCurrentProfile();
-                if (profile.isAdmin) {
-                    profile.role = 'admin';
-                } else if (profile.isModerator) {
-                    profile.role = 'moderator';
-                } else {
-                    profile.role = 'user';
-                }
+                const profile = applyRole(await userService.getCurrentProfile());
                 setUser(profile);
             } catch {
                 setUser({
@@ -85,14 +67,12 @@ export const AuthProvider = ({ children }) => {
         } catch (error) {
             // Awaryjna ścieżka demo: jeśli backend odrzucił logowanie (lub leży),
             // a dane odpowiadają wbudowanemu kontu administratora — otwieramy
-            // lokalną sesję ADMIN. Gwarantuje testowalność panelu admina bez seeda.
+            // lokalną sesję ADMIN (wyłącznie po stronie UI; backend nie rozpozna
+            // tej sesji, bo nie wystawia on ciasteczek).
             if (isDemoAdminCredentials(email, password)) {
-                const token = buildDemoAdminToken();
                 const profile = buildDemoAdminProfile();
-                setToken(token);
-                localStorage.setItem('token', token);
                 setUser(profile);
-                return { token, email: profile.email, role: 'admin' };
+                return { email: profile.email, role: 'admin' };
             }
             console.error('Login error:', error);
             throw error;
@@ -110,14 +90,14 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
-    const logout = () => {
+    const logout = async () => {
+        // Backend odwołuje refresh token (rodzinę) i czyści ciasteczka
+        await authService.logout();
         setUser(null);
-        setToken(null);
-        localStorage.removeItem('token');
     };
 
     return (
-        <AuthContext.Provider value={{ user, token, login, logout, register, loading }}>
+        <AuthContext.Provider value={{ user, login, logout, register, loading }}>
             {children}
         </AuthContext.Provider>
     );
@@ -129,7 +109,6 @@ export const useAuth = () => {
     // stan gościa zamiast rzucać błąd — komponenty i tak sprawdzają `user`.
     return context ?? {
         user: null,
-        token: null,
         loading: false,
         login: async () => { throw new Error('AuthProvider is missing'); },
         register: async () => { throw new Error('AuthProvider is missing'); },

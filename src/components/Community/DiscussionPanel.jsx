@@ -321,7 +321,7 @@ export default function DiscussionPanel({ complaintId }) {
     // Gość widzi jedynie liczbę wiadomości (WF-42)
     return (
       <Paper sx={{ p: 2.5, mb: 2 }}>
-        <Typography variant="subtitle1" fontWeight={700}>Dyskusja</Typography>
+        <Typography component="h2" variant="subtitle1" fontWeight={700}>Dyskusja</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
           {guestCount ?? '…'} wiadomości. Treść dyskusji dostępna po zalogowaniu.
         </Typography>
@@ -338,7 +338,7 @@ export default function DiscussionPanel({ complaintId }) {
       borderRadius: 'var(--radius-card)',
       border: '1px solid rgba(15, 23, 42, 0.06)',
     }}>
-      <Typography variant="subtitle1" fontWeight={700} gutterBottom>Dyskusja</Typography>
+      <Typography component="h2" variant="subtitle1" fontWeight={700} gutterBottom>Dyskusja</Typography>
 
       {/* ---------- Przypięta wiadomość — wyróżniona turkusowa plakietka ---------- */}
       {pinnedMessage && (

@@ -4,6 +4,7 @@ import {
     Container, Box, Button, Typography, CircularProgress, AppBar, Toolbar, IconButton,
     MobileStepper, Paper,
 } from '@mui/material';
+import { visuallyHidden } from '../utils/a11y';
 import CloseIcon from '@mui/icons-material/Close';
 import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
@@ -187,12 +188,15 @@ const NewReportPage = () => {
 
     return (
         <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', display: 'flex', flexDirection: 'column' }}>
+            {/* Nagłówek wizualnie ukryty — jedyne h1 formularza (struktura WCAG) */}
+            <Typography component="h1" sx={visuallyHidden}>Nowe zgłoszenie</Typography>
             <AppBar position="sticky" color="inherit" elevation={0}>
                 <Toolbar sx={{ minHeight: 56 }}>
                     <IconButton edge="start" onClick={() => navigate(-1)} aria-label="Zamknij">
                         <CloseIcon />
                     </IconButton>
                     <Typography
+                        component="h2"
                         variant="subtitle1"
                         fontWeight={600}
                         sx={{ flex: 1, textAlign: 'center' }}
@@ -208,6 +212,7 @@ const NewReportPage = () => {
                     steps={STEPS.length}
                     position="static"
                     activeStep={activeStep}
+                    slotProps={{ progress: { 'aria-label': 'Postęp wypełniania zgłoszenia' } }}
                     sx={{
                         bgcolor: 'transparent',
                         p: 0,

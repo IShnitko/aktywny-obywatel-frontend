@@ -5,6 +5,7 @@ import Navbar from './Navbar';
 import Footer from './Footer';
 import BottomNav from './BottomNav';
 import ErrorReportModal from '../Common/ErrorReportModal';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 // Trasy bez stopki (pełnoekranowa mapa pod globalnym headerem)
 const HIDE_FOOTER_ROUTES = ['/mapa'];
@@ -13,6 +14,7 @@ const MainLayout = () => {
     const { pathname } = useLocation();
     const hideFooter = HIDE_FOOTER_ROUTES.includes(pathname);
     const [errorModalOpen, setErrorModalOpen] = useState(false);
+    const { t } = useLanguage();
 
     // Silnik „Zauważyłeś błąd? Ctrl+Enter” — globalny listener.
     // Ctrl/Cmd + Enter przy zaznaczonym tekście otwiera okno zgłoszenia błędu
@@ -45,15 +47,21 @@ const MainLayout = () => {
                 bgcolor: 'var(--bg-primary)',
             }}
         >
+            {/* Skip-link — pierwszy element tabulacji (WCAG 2.4.1 Bypass Blocks) */}
+            <a href="#main-content" className="skip-link">{t('a11y.skipToContent')}</a>
+
             {/* Globalny header — widoczny na każdej stronie, w tym /mapa i /zgloszenie/:id */}
             <Navbar />
 
             <Box
                 component="main"
+                id="main-content"
+                tabIndex={-1}
                 sx={{
                     flexGrow: 1,
                     // padding-bottom, żeby content nie był przykryty dolną nawigacją
                     pb: { xs: '72px', md: 0 },
+                    '&:focus': { outline: 'none' },
                 }}
             >
                 <Outlet />

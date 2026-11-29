@@ -1,4 +1,7 @@
 // ToastProvider.jsx — globalne powiadomienia toast (zamiast window.alert()).
+// Faza 3 (WCAG 2.1 AA — 4.1.3 Status Messages): komunikaty ogłaszane przez
+// czytniki ekranu — sukces/info jako status (aria-live="polite"), błędy
+// jako alert (aria-live="assertive", role="alert").
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { Alert, AlertTitle, Snackbar, Stack } from '@mui/material';
 
@@ -42,6 +45,9 @@ export const ToastProvider = ({ children }) => {
                         onClose={() => handleClose(toast.id)}
                         severity={toast.severity}
                         variant="filled"
+                        // Błędy — natychmiastowe ogłoszenie; pozostałe — po cichu
+                        role={toast.severity === 'error' ? 'alert' : 'status'}
+                        aria-live={toast.severity === 'error' ? 'assertive' : 'polite'}
                         sx={{ borderRadius: '12px', boxShadow: 'var(--shadow-card-hover)', minWidth: 280 }}
                     >
                         {toast.title && <AlertTitle sx={{ mb: 0.25, fontWeight: 800 }}>{toast.title}</AlertTitle>}

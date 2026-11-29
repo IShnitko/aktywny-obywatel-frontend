@@ -10,6 +10,7 @@ import {
     FormControl, InputLabel, Dialog, DialogTitle, DialogContent, DialogActions,
     InputAdornment, TablePagination, List, ListItem,
     ListItemButton, ListItemIcon, ListItemText, Badge, Alert, Divider, Skeleton,
+    Tooltip,
 } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import DownloadIcon from '@mui/icons-material/Download';
@@ -24,6 +25,10 @@ import BusinessCenterOutlinedIcon from '@mui/icons-material/BusinessCenterOutlin
 import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
 import QueryStatsOutlinedIcon from '@mui/icons-material/QueryStatsOutlined';
 import PeopleOutlineOutlinedIcon from '@mui/icons-material/PeopleOutlineOutlined';
+import BlockIcon from '@mui/icons-material/Block';
+import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
+import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
+import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined';
 import { STATUS_COLORS, STATUS_LABELS } from '../config/mapConfig';
 import toast from 'react-hot-toast';
 import { adminService } from '../services/adminService';
@@ -34,6 +39,7 @@ import AdminInitiativesTab from './admin/AdminInitiativesTab';
 import AdminOfficerTab from './admin/AdminOfficerTab';
 import AdminModerationTab from './admin/AdminModerationTab';
 import AdminAnalyticsTab from './admin/AdminAnalyticsTab';
+import AdminAuditTab from './admin/AdminAuditTab';
 
 const STATUS_OPTIONS = [
     { value: 'NEW', label: 'Zgłoszone' },
@@ -50,6 +56,7 @@ const SECTIONS = [
     { key: 'moderation', label: 'Moderacja społeczności', icon: <FlagOutlinedIcon /> },
     { key: 'analytics', label: 'Analityka i SLA', icon: <QueryStatsOutlinedIcon /> },
     { key: 'users', label: 'Użytkownicy', icon: <PeopleOutlineOutlinedIcon /> },
+    { key: 'audit', label: 'Dziennik audytu', icon: <HistoryOutlinedIcon /> },
 ];
 
 const AdminPage = () => {
@@ -69,7 +76,7 @@ const AdminPage = () => {
         <Container maxWidth="xl" sx={{ py: 3 }}>
             <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }} flexWrap="wrap" useFlexGap>
                 <Box>
-                    <Typography variant="h5" fontWeight={800} gutterBottom>
+                    <Typography component="h1" variant="h5" fontWeight={800} gutterBottom>
                         Panel Administracyjny
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
@@ -152,6 +159,7 @@ const AdminPage = () => {
                     {section === 'moderation' && <AdminModerationTab proposals={data.proposals} />}
                     {section === 'analytics' && <AdminAnalyticsTab />}
                     {section === 'users' && <UsersTab />}
+                    {section === 'audit' && <AdminAuditTab />}
                 </Box>
             </Box>
         </Container>
@@ -426,13 +434,38 @@ const UsersTab = () => {
     }, []);
 
     const removeUser = async (id) => {
+        if (!window.confirm(
+            'Czy na pewno chcesz usunć to konto? Zgodnie z RODO (art. 17) dane osobowe zostaną '
+            + 'zanonimizowane, przyszłe deklaracje udziału usunięte, a sesje odwołane. '
+            + 'Treści publiczne pozostaną jako „Użytkownik usunięty”.'
+        )) return;
         try {
             await adminService.deleteUser(id);
-            toast.success('Konto użytkownika usunięte.');
+            toast.success('Konto usunięte, dane osobowe zanonimizowane (RODO).');
             setUsers(prev => prev.filter(u => u.id !== id));
         } catch (err) {
             toast.error('Nie udało się usunąć konta użytkownika.');
             console.error('Error deleting user:', err);
+        }
+    };
+
+    const toggleBlocked = async (user) => {
+        try {
+            await adminService.setUserBlocked(user.id, !user.blocked);
+            toast.success(!user.blocked ? 'Konto zablokowane (sesje odwołane).' : 'Konto odblokowane.');
+            setUsers(prev => prev.map(u => (u.id === user.id ? { ...u, blocked: !user.blocked } : u)));
+        } catch {
+            toast.error('Nie udało się zmienić blokady konta.');
+        }
+    };
+
+    const toggleModerator = async (user) => {
+        try {
+            await adminService.setUserModerator(user.id, !user.moderator);
+            toast.success(!user.moderator ? 'Nadano rolę moderatora.' : 'Odebrano rolę moderatora.');
+            setUsers(prev => prev.map(u => (u.id === user.id ? { ...u, moderator: !user.moderator } : u)));
+        } catch {
+            toast.error('Nie udało się zmienić roli moderatora.');
         }
     };
 
@@ -464,16 +497,18 @@ const UsersTab = () => {
     return (
         <Paper sx={{ p: 2 }}>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                Lista kont mieszkańców. Usunięcie konta zgodnie z WF-24 usuwa również zgłoszenia
-                zgodnie z polityką RODO.
+                Lista kont mieszkańców. Blokada odwołuje aktywne sesje; usunięcie konta (WF-24 + RODO art. 17)
+                anonimizuje dane osobowe — treści pozostają jako „Użytkownik usunięty”. Wszystkie operacje
+                rejestrowane w dzienniku audytu.
             </Typography>
             <Table size="small">
                 <TableHead>
                     <TableRow>
                         <TableCell>ID</TableCell>
                         <TableCell>Email</TableCell>
-                        <TableCell>Zarejestrowany</TableCell>
-                        <TableCell>Zgłoszenia</TableCell>
+                        <TableCell>Imię i nazwisko</TableCell>
+                        <TableCell>Rola</TableCell>
+                        <TableCell>Status</TableCell>
                         <TableCell align="right">Akcje</TableCell>
                     </TableRow>
                 </TableHead>
@@ -482,12 +517,58 @@ const UsersTab = () => {
                         <TableRow key={u.id} hover>
                             <TableCell>{u.id}</TableCell>
                             <TableCell>{u.email}</TableCell>
-                            <TableCell>{u.createdAt}</TableCell>
-                            <TableCell>{u.reports}</TableCell>
+                            <TableCell>
+                                {[u.firstName, u.lastName].filter(Boolean).join(' ') || '—'}
+                            </TableCell>
+                            <TableCell>
+                                <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
+                                    <Chip size="small"
+                                        label={u.admin ? 'Administrator' : (u.moderator ? 'Moderator' : 'Mieszkaniec')}
+                                        color={u.admin ? 'error' : (u.moderator ? 'warning' : 'default')}
+                                        sx={{ fontWeight: 800, fontSize: '0.65rem' }} />
+                                    {u.verified && (
+                                        <Chip size="small" label="Zweryfikowany"
+                                            sx={{ fontWeight: 700, fontSize: '0.65rem' }} />
+                                    )}
+                                </Stack>
+                            </TableCell>
+                            <TableCell>
+                                <Chip size="small"
+                                    label={u.blocked ? 'Zablokowany' : 'Aktywny'}
+                                    color={u.blocked ? 'error' : 'success'}
+                                    sx={{ fontWeight: 700, fontSize: '0.65rem' }} />
+                            </TableCell>
                             <TableCell align="right">
-                                <IconButton size="small" color="error" onClick={() => removeUser(u.id)}>
-                                    <DeleteOutlineIcon fontSize="small" />
-                                </IconButton>
+                                <Tooltip title={u.blocked ? 'Odblokuj konto' : 'Zablokuj konto (odwołuje sesje)'}>
+                                    <span>
+                                        <IconButton size="small" color={u.blocked ? 'success' : 'default'}
+                                            aria-label={u.blocked ? 'Odblokuj konto' : 'Zablokuj konto'}
+                                            onClick={() => toggleBlocked(u)}
+                                            disabled={u.admin}>
+                                            {u.blocked ? <BlockIcon fontSize="small" />
+                                                : <CheckCircleOutlineIcon fontSize="small" />}
+                                        </IconButton>
+                                    </span>
+                                </Tooltip>
+                                <Tooltip title={u.moderator ? 'Odbierz rolę moderatora' : 'Nadaj rolę moderatora'}>
+                                    <span>
+                                        <IconButton size="small" color={u.moderator ? 'warning' : 'default'}
+                                            aria-label={u.moderator ? 'Odbierz rolę moderatora' : 'Nadaj rolę moderatora'}
+                                            onClick={() => toggleModerator(u)}
+                                            disabled={u.admin || u.anonymized}>
+                                            <ShieldOutlinedIcon fontSize="small" />
+                                        </IconButton>
+                                    </span>
+                                </Tooltip>
+                                <Tooltip title="Usuń konto (RODO art. 17 — anonimizacja)">
+                                    <span>
+                                        <IconButton size="small" color="error"
+                                            aria-label="Usuń konto"
+                                            onClick={() => removeUser(u.id)} disabled={u.admin}>
+                                            <DeleteOutlineIcon fontSize="small" />
+                                        </IconButton>
+                                    </span>
+                                </Tooltip>
                             </TableCell>
                         </TableRow>
                     ))}

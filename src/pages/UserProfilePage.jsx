@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { gamificationService } from '../services/gamificationService';
+import { meService } from '../services/meService';
+import toast from 'react-hot-toast';
 import {
   Container,
   Box,
@@ -10,6 +12,10 @@ import {
   Stack,
   Divider,
   Button,
+  Chip,
+  List,
+  ListItem,
+  ListItemText,
 } from '@mui/material';
 
 // Widżet punktów gamifikacji — saldo + miejsce w rankingu (rozdział 6 pracy)
@@ -56,6 +62,89 @@ const PointsWidget = () => {
       <Button size="small" variant="contained" sx={{ bgcolor: 'rgba(255,255,255,0.18)', fontWeight: 700, '&:hover': { bgcolor: 'rgba(255,255,255,0.28)' } }}>
         Nagrody →
       </Button>
+    </Paper>
+  );
+};
+
+// Dane i zgody (RODO, Faza 4): eksport danych (art. 20) + wersjonowane zgody (art. 7)
+const ConsentTypeLabel = {
+  TERMS_OF_SERVICE: 'Regulamin portalu',
+  PRIVACY_POLICY: 'Polityka prywatności',
+  SAFETY_RULES: 'Zasady bezpieczeństwa i dobrowolności udziału',
+};
+
+const DataRightsSection = () => {
+  const [consents, setConsents] = useState(null);
+  const [downloading, setDownloading] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    meService.consents()
+      .then((data) => { if (mounted) setConsents(data); })
+      .catch(() => { if (mounted) setConsents([]); });
+    return () => { mounted = false; };
+  }, []);
+
+  const handleDownload = async () => {
+    setDownloading(true);
+    try {
+      await meService.downloadDataExport();
+      toast.success('Kopia danych została pobrana (plik JSON).');
+    } catch {
+      toast.error('Nie udało się pobrać kopii danych. Spróbuj ponownie.');
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  return (
+    <Paper sx={{ p: 3, mt: 3 }} component="section" aria-label="Twoje dane i zgody (RODO)">
+      <Stack spacing={2}>
+        <Typography variant="h5" fontWeight={500}>
+          Twoje dane i zgody (RODO)
+        </Typography>
+        <Divider sx={{ my: 1 }} />
+        <Typography variant="body2" color="text.secondary">
+          Na podstawie art. 20 RODO możesz pobrać kopię swoich danych w formacie JSON
+          (profil, zgłoszenia, dyskusje, udział w inicjatywach, punkty, wymiany nagród i zgody).
+        </Typography>
+        <Box>
+          <Button
+            variant="outlined"
+            onClick={handleDownload}
+            disabled={downloading}
+            sx={{ fontWeight: 800, textTransform: 'none', borderRadius: '12px' }}
+          >
+            {downloading ? 'Przygotowuję plik…' : 'Pobierz kopię moich danych (JSON)'}
+          </Button>
+        </Box>
+
+        <Typography variant="h6" component="h3" fontWeight={600} sx={{ mt: 2 }}>
+          Zgody z datą i wersją dokumentu
+        </Typography>
+        {consents === null ? (
+          <Typography variant="body2" color="text.secondary">Ładowanie zgód…</Typography>
+        ) : consents.length === 0 ? (
+          <Typography variant="body2" color="text.secondary">Brak zapisanych zgód.</Typography>
+        ) : (
+          <List dense disablePadding>
+            {consents.map((consent, index) => (
+              <ListItem key={`${consent.type}-${consent.documentVersion}-${index}`} disablePadding
+                sx={{ py: 0.5 }}>
+                <ListItemText
+                  primary={ConsentTypeLabel[consent.type] || consent.type}
+                  secondary={
+                    `Wersja dokumentu: ${consent.documentVersion} · data akceptacji: ${
+                      consent.acceptedAt ? new Date(consent.acceptedAt).toLocaleString('pl-PL') : '—'
+                    }`
+                  }
+                />
+                <Chip size="small" label={consent.type} sx={{ fontWeight: 700, fontSize: '0.65rem' }} />
+              </ListItem>
+            ))}
+          </List>
+        )}
+      </Stack>
     </Paper>
   );
 };
@@ -136,6 +225,7 @@ const UserProfilePage = () => {
           </Stack>
         </Stack>
       </Paper>
+      <DataRightsSection />
     </Container>
   );
 };

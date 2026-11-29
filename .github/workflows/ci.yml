@@ -11,9 +11,47 @@ on:
       - develop
 
 jobs:
+  # Faza 6: scan sekretów (Gitleaks, pełna historia)
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Faza 6: gate licencji zależności npm — bloka GPL/AGPL (viral)
+  license:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate license report
+        run: npx --yes license-checker@25.0.1 --production --json --out licenses.tmp.json
+
+      - name: Fail on viral licenses (GPL / AGPL)
+        run: node scripts/check-licenses.js licenses.tmp.json
+
+      - name: Cleanup
+        run: rm -f licenses.tmp.json
+
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -29,6 +67,10 @@ jobs:
 
       - name: Run ESLint
         run: npm run lint
+
+      # Faza 6: testy jednostkowe w CI (wcześniej brak)
+      - name: Run Vitest
+        run: npm test -- --run
 
       - name: Build project
         run: npm run build

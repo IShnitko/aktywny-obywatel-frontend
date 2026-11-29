@@ -317,7 +317,8 @@ const ReportDetailPage = () => {
                                 />
                                 {urgentState.urgent && <UrgentBadge votes={urgentState.votes} />}
                             </Stack>
-                            <Typography variant="h5" fontWeight={700} gutterBottom>
+                            {/* Tytuł zgłoszenia = jedyne h1 strony szczegółów (struktura WCAG) */}
+                            <Typography component="h1" variant="h5" fontWeight={700} gutterBottom>
                                 {report.title}
                             </Typography>
                             {report.author && (
@@ -366,7 +367,7 @@ const ReportDetailPage = () => {
                         <Paper sx={{ p: 2.5, border: '1px solid', borderColor: urgentState.urgent ? 'rgba(239, 68, 68, 0.35)' : 'divider' }}>
                             <Stack direction="column" spacing={1.5}>
                                 <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5 }} flexWrap="wrap" useFlexGap>
-                                    <Typography variant="subtitle1" fontWeight={700}>
+                                    <Typography component="h2" variant="subtitle1" fontWeight={700}>
                                         {t('report.detail.urgentQuestion')}
                                     </Typography>
                                     {urgentState.urgent && <UrgentBadge votes={urgentState.votes} />}
@@ -411,7 +412,7 @@ const ReportDetailPage = () => {
                         {/* Mini-mapa z lokalizacją */}
                         <Paper id="mapa" className="ao-anchor" sx={{ overflow: 'hidden' }}>
                             <Box sx={{ px: 2, pt: 2 }}>
-                                <Typography variant="subtitle2" fontWeight={700}>
+                                <Typography component="h2" variant="subtitle2" fontWeight={700}>
                                     {t('report.detail.location')}
                                 </Typography>
                                 <Typography variant="caption" color="text.secondary">
@@ -431,6 +432,8 @@ const ReportDetailPage = () => {
                                     <Marker
                                         position={[report.address?.latitude ?? report.lat ?? WROCLAW_CENTER[0], report.address?.longitude ?? report.lng ?? WROCLAW_CENTER[1]]}
                                         icon={createColoredIcon(STATUS_COLORS[report.status] || '#757575')}
+                                        // Доступное имя маркера для клавиатуры и скринридера (axe: aria-command-name)
+                                        title={report.title}
                                     />
                                 </MapContainer>
                             </Box>
@@ -438,7 +441,7 @@ const ReportDetailPage = () => {
 
                         {/* Historia statusów — WF-16 + WF-28 */}
                         <Paper id="historia" className="ao-anchor" sx={{ p: 2.5 }}>
-                            <Typography variant="subtitle2" fontWeight={700} gutterBottom>
+                            <Typography component="h2" variant="subtitle2" fontWeight={700} gutterBottom>
                                 {t('report.detail.history')}
                             </Typography>
                             <Timeline sx={{ p: 0, m: 0, [`& .MuiTimelineItem-root:before`]: { flex: 0.2 } }}>

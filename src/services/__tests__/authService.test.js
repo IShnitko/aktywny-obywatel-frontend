@@ -9,18 +9,46 @@ describe('authService', () => {
 
   describe('login', () => {
     it('should successfully log in a user and return data', async () => {
-      const mockResponse = { token: 'fake-jwt', email: 'test@example.com' };
+      const mockResponse = { email: 'test@example.com', role: 'user' };
       vi.spyOn(api, 'post').mockResolvedValueOnce({ data: mockResponse });
 
       const result = await authService.login('test@example.com', 'password123');
       expect(result).toEqual(mockResponse);
     });
 
-    it('should handle string tokens directly', async () => {
-      vi.spyOn(api, 'post').mockResolvedValueOnce({ data: 'just-a-string-token' });
+    it('should not expose tokens in the response body (Faza 2 – ciasteczka HttpOnly)', async () => {
+      vi.spyOn(api, 'post').mockResolvedValueOnce({
+        data: { email: 'test@example.com', role: 'admin' },
+      });
 
       const result = await authService.login('test@example.com', 'password123');
-      expect(result).toEqual({ token: 'just-a-string-token' });
+      expect(result).toEqual({ email: 'test@example.com', role: 'admin' });
+      expect(result.token).toBeUndefined();
+    });
+  });
+
+  describe('session (Faza 2 – rotacja i wylogowanie)', () => {
+    it('refresh powinien rotować sesję i zwracać email + rolę', async () => {
+      vi.spyOn(api, 'post').mockResolvedValueOnce({
+        data: { email: 'test@example.com', role: 'user' },
+      });
+
+      const result = await authService.refresh();
+      expect(api.post).toHaveBeenCalledWith('/api/auth/refresh');
+      expect(result).toEqual({ email: 'test@example.com', role: 'user' });
+    });
+
+    it('logout powinien odwołać sesję na backendzie', async () => {
+      vi.spyOn(api, 'post').mockResolvedValueOnce({ data: { message: 'Wylogowano' } });
+
+      await authService.logout();
+      expect(api.post).toHaveBeenCalledWith('/api/auth/logout');
+    });
+
+    it('logout nie rzuca błędu przy padającym backendzie', async () => {
+      vi.spyOn(api, 'post').mockRejectedValueOnce(new Error('network down'));
+
+      await expect(authService.logout()).resolves.toBeUndefined();
     });
   });
 

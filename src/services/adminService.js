@@ -204,5 +204,34 @@ export const adminService = {
     }
     const { data } = await api.delete(`/api/admin/users/${id}`);
     return data;
+  },
+
+  // Blokada / odblokowanie konta (WF-24) — backend odwołuje sesje i audytuje
+  async setUserBlocked(id, blocked) {
+    const { data } = await api.patch(`/api/admin/users/${id}/blocked`, { blocked });
+    return data;
+  },
+
+  // Nadanie / odebranie roli moderatora (Faza 4, audyt)
+  async setUserModerator(id, moderator) {
+    const { data } = await api.patch(`/api/admin/users/${id}/moderator`, { moderator });
+    return data;
+  },
+
+  // ===== Dziennik audytu (Faza 4) =====
+
+  async getAuditLog(filters = {}, page = 0, size = 25) {
+    const { data } = await api.get('/api/admin/audit', {
+      params: { ...filters, page, size }
+    });
+    return data;
+  },
+
+  async exportAuditCSV(filters = {}) {
+    const { data } = await api.get('/api/admin/audit/export', {
+      params: filters,
+      responseType: 'blob'
+    });
+    return data;
   }
 };

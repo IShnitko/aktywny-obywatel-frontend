@@ -2,6 +2,8 @@
 // КЛЮЧЕВОЕ: обёртка имеет pointer-events: none, сама карточка — auto,
 // поэтому клики в пустом месте проходят на карту (можно двигать и зумить
 // при открытой карточке). Пружинная анимация подъёма снизу.
+// Faza 3 (WCAG 2.1 AA): karta zachowuje się jak dialog — pułapka fokusa,
+// zamknięcie klawiszem Escape, role="dialog" z nazwą zgłoszenia.
 import {
     Box, Typography, IconButton, Button, Divider, Stack, Chip, Dialog,
 } from '@mui/material';
@@ -13,6 +15,7 @@ import { complaintService } from '../../services/complaintService';
 import { useNavigate } from 'react-router-dom';
 import { STATUS_COLORS } from '../../config/mapConfig';
 import { useLanguage } from '../../i18n/LanguageContext';
+import useFocusTrap from '../../hooks/useFocusTrap';
 import ReportPhoto from '../Common/ReportPhoto';
 
 const PropertyBottomSheet = ({
@@ -26,6 +29,11 @@ const PropertyBottomSheet = ({
     const [selectedImage, setSelectedImage] = useState(null);
     // Отложенное «вхождение», чтобы CSS-переход подъёма сработал после монтирования
     const [entered, setEntered] = useState(false);
+    // Pułapka fokusa aktywna, gdy karta otwarta i ma zawartość (WCAG 2.4.3)
+    const sheetRef = useFocusTrap(open && Boolean(property));
+    const onSheetKeyDown = (e) => {
+        if (e.key === 'Escape') onClose?.();
+    };
 
     useEffect(() => {
         if (open && property?.id) {
@@ -61,20 +69,26 @@ const PropertyBottomSheet = ({
                 pb: { xs: 1.25, md: 2 },
             }}
         >
-            <Box sx={{
-                pointerEvents: 'auto',
-                width: '100%',
-                maxWidth: 560,
-                bgcolor: '#FFFFFF',
-                borderRadius: '20px 20px 16px 16px',
-                boxShadow: '0 -6px 40px rgba(15, 23, 42, 0.22)',
-                borderTop: '3px solid var(--accent-turquoise)',
-                overflow: 'hidden',
-                transform: visible ? 'translateY(0)' : 'translateY(110%)',
-                opacity: visible ? 1 : 0,
-                // Пружинная анимация (ease-out-back) + плавное появление
-                transition: 'transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 200ms ease-out',
-            }}>
+            <Box
+                ref={sheetRef}
+                role="dialog"
+                aria-modal="true"
+                aria-label={property.title}
+                onKeyDown={onSheetKeyDown}
+                sx={{
+                    pointerEvents: 'auto',
+                    width: '100%',
+                    maxWidth: 560,
+                    bgcolor: '#FFFFFF',
+                    borderRadius: '20px 20px 16px 16px',
+                    boxShadow: '0 -6px 40px rgba(15, 23, 42, 0.22)',
+                    borderTop: '3px solid var(--accent-turquoise)',
+                    overflow: 'hidden',
+                    transform: visible ? 'translateY(0)' : 'translateY(110%)',
+                    opacity: visible ? 1 : 0,
+                    // Пружинная анимация (ease-out-back) + плавное появление
+                    transition: 'transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 200ms ease-out',
+                }}>
                 {/* Ручка перетаскивания (визуальная) */}
                 <Box sx={{ display: 'flex', justifyContent: 'center', pt: 1.25, pb: 0.5 }}>
                     <Box sx={{ width: 40, height: 4, borderRadius: 2, bgcolor: 'rgba(15, 23, 42, 0.18)' }} />
