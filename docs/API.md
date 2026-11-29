@@ -1,74 +1,89 @@
-# API Contract for Aktywny Obywatel Frontend
+# API Contract – Aktywny Obywatel
 
-This document outlines the expected API endpoints that the frontend consumes. The backend team should implement these contracts.
-test
+Kontrakt zgodny z implementacją backendu (Spring Boot 3.4, Java 21). Źródłem prawdy jest OpenAPI generowane przez springdoc:
+
+- Swagger UI: `https://localhost:8443/swagger-ui` (lub `http://localhost:8080/swagger-ui`)
+- Specyfikacja JSON: `/v3/api-docs`
+
 ## Base URL
-All endpoints are relative to the base URL configured in `src/config/api.js` (via `VITE_API_URL` environment variable).
+Konfigurowany w `src/config/api.js` (zmienna `VITE_API_URL`).
 
-## Authentication
-The frontend automatically attaches JWT tokens to requests via Axios interceptors:
-```javascript
-config.headers.Authorization = `Bearer ${token}`;
-```
+## Uwierzytelnianie
+- JWT (HS256, bezstanowy; sekret z `JWT_SECRET`, min. 32 znaki). Nagłówek: `Authorization: Bearer <token>` – dołączany przez interceptor Axios.
+- Publiczne: `/api/auth/**`, `/api/complaints/**`, `/ws/discussions/**`, Swagger.
+- `ROLE_USER` / `ROLE_ADMIN`: pozostałe `/api/**`; `/api/admin/**` wymaga `ROLE_ADMIN`.
+- `ROLE_INTEGRATION`: `/api/integration/**` (klucz API departamentu).
 
-## Endpoints
+## Format błędów
+`{ "error": "komunikat" }` z kodem HTTP 400/401/403/404/409.
 
-### Auth
-| Endpoint | Method | Description | Request | Success Response |
-|----------|--------|-------------|---------|------------------|
-| `/api/auth/login` | POST | User login | `{ email, password }` | `{ success: true, data: { email, role, token } }` |
-| `/api/auth/register` | POST | User registration | `{ email, password, phoneNumber }` | `{ success: true, data: { verificationToken } }` |
-| `/api/auth/verify?token={token}` | POST | Email verification | (token in URL) | `{ success: true }` |
-| `/api/auth/request-password-reset` | POST | Request password reset link | `{ email }` | `{ success: true }` |
-| `/api/auth/confirm-password-reset?token={token}` | POST | Confirm password reset | `{ newPassword }` | `{ success: true }` |
+## Auth (`/api/auth`)
+| Endpoint | Metoda | Żądanie | Odpowiedź |
+|----------|--------|---------|-----------|
+| `/register` | POST | `{ email, phoneNumber, password, firstName, lastName }` | 201 `{ userId, verificationToken }` |
+| `/login` | POST | `{ email, password }` | 200 `{ token, email, role }`; 401 błędne dane; 403 konto zablokowane |
+| `/verify?token=` | POST | – | 200 `{ message }` |
+| `/request-password-reset` | POST | `{ email }` | 200 `{ message }` (zawsze, bez ujawniania istnienia konta) |
+| `/confirm-password-reset?token=` | POST | `{ newPassword }` | 200 `{ message }`; 400 token nieprawidłowy/wygasły |
 
-### Users
-| Endpoint | Method | Description | Request | Success Response |
-|----------|--------|-------------|---------|------------------|
-| `/api/users/profile` | PUT | Update user profile | `{ email, firstName, lastName, phone }` | `{ success: true, data: { updatedUser } }` |
-| `/api/users/password` | PUT | Change password | `{ currentPassword, newPassword }` | `{ success: true }` |
-| `/api/users/notifications` | PUT | Update notification preferences | `{ channels: { email, push, inApp }, events: { statusChange, authorityReply, weeklyDigest } }` | `{ success: true }` |
-| `/api/users/account` | DELETE | Request account deletion | (none) | `{ success: true }` |
+Reguły: hasło ≥ 8 znaków, co najmniej jedna litera i cyfra; telefon w formacie E.164 (`^\+[1-9]\d{9,14}$`, separatory spacje/myślniki/nawiasy są usuwane; przechowywany wyłącznie jako HMAC-SHA256 z kluczem serwera `PHONE_HASH_KEY`). Token resetu: ważny 60 min, jednorazowy, w bazie tylko skrót SHA-256; link w e-mailu: `{FRONTEND_URL}/reset-hasla?token=...`.
 
-### Complaints/Reports
-| Endpoint | Method | Description | Request | Success Response |
-|----------|--------|-------------|---------|------------------|
-| `/api/complaints` | GET | Get all reports (with optional filters) | `?status={}&category={}` | `{ success: true, data: [ { id, title, category, status, lat, lng, description, createdAt } ] }` |
-| `/api/complaints/{id}` | GET | Get specific report by ID | (none) | `{ success: true, data: { reportObject } }` |
-| `/api/complaints` | POST | Create new report | `{ category, description, priority, location: { lat, lng }, photoCount }` | `{ success: true, data: { createdReport } }` |
+## Użytkownik (`/api/users`, wymaga JWT)
+| Endpoint | Metoda | Żądanie | Odpowiedź |
+|----------|--------|---------|-----------|
+| `/profile` | GET | – | `{ id, email, firstName, lastName, isVerified, isAdmin }` |
+| `/profile` | PUT | `{ firstName, lastName, phoneNumber? }` (zmiana e-mail → 400) | zaktualizowany profil |
+| `/password` | PUT | `{ currentPassword, newPassword }` | `{ message }`; 400 przy błędnym haśle |
+| `/notifications` | GET | – | `{ channels:{email,push,inApp}, events:{statusChange,authorityReply,weeklyDigest} }` |
+| `/notifications` | PUT | jak wyżej | zapisane preferencje |
+| `/me` oraz `/account` | DELETE | – | 204; anonimizacja konta (RODO) |
 
-### Admin
-| Endpoint | Method | Description | Request | Success Response |
-|----------|--------|-------------|---------|------------------|
-| `/api/admin/*` | Various | Admin-only endpoints (to be defined) | - | - |
+## Zgłoszenia (`/api/complaints`, publiczne)
+| Endpoint | Metoda | Opis |
+|----------|--------|------|
+| `/categories` | GET | `[ { id, label, color, topics[], disclaimer } ]` |
+| `/popular-topics?limit=5` | GET | `[ string ]` |
+| `/` | POST | Utworzenie zgłoszenia (poniżej) |
+| `/{id}` | GET | Szczegóły wraz z `history[]` |
+| `/my?userId&page=0&size=20` | GET | Strona zgłoszeń użytkownika |
+| `/?page=0&size=20` | GET | Strona wszystkich zgłoszeń |
+| `/map?minLat&maxLat&minLng&maxLng` | GET | Zgłoszenia w obszarze mapy |
+| `/{id}/views` | POST | Zwiększenie licznika wyświetleń (204) |
+| `/{id}/attachments` | POST | `multipart/form-data`, pole `file`; EXIF usuwany; zwraca `FileAttachmentDto` |
+| `/{id}/attachments` | GET | Lista `FileAttachmentDto` |
+| `/attachments/{attachmentId}/download` | GET | Strumień pliku |
+| `/attachments/{attachmentId}` | DELETE | Usunięcie załącznika |
 
-## Error Responses
-Standard error response format:
-```json
-{
-  "success": false,
-  "message": "Error description"
-}
-```
+**ComplaintRequestDto**: `{ title?, address, category, description, urgent?, userId }`;
+**AddressDto**: `{ displayName, latitude, longitude, osmPlaceId, street?, houseNumber?, city?, postalCode?, country? }`.
+**ComplaintResponseDto**: `{ id, title, address, category, description, status, createdAt, updatedAt, userId, assignedDepartment, viewCount, urgent, firstAttachmentId, history[] }`.
+**Status**: `NEW`, `ROUTED`, `IN_PROGRESS`, `RESOLVED`, `ARCHIVED`.
+**FileAttachmentDto**: `{ id, fileName, minioPath, contentType, fileSize, uploadedAt }`.
+**PagedResponseDto**: `{ content[], pageNumber, pageSize, totalElements, totalPages }`.
 
-For validation errors, the backend may return:
-```json
-{
-  "success": false,
-  "message": "Validation failed",
-  "errors": {
-    "field": ["Error message 1", "Error message 2"]
-  }
-}
-```
+## Analityka (`/api/analytics`)
+`GET /api/analytics` – statystyki globalne; `GET /api/analytics/{category}` – statystyki kategorii.
 
-## Special Handling
-- **Password Reset Security**: The frontend always shows success message after password reset request (even if backend returns error) to prevent user enumeration (WNF-14).
-- **Token Expiry**: The axios interceptor automatically redirects to login on 401 errors (except for login endpoint).
-- **Mock Mode**: Services have a `USE_MOCK` flag that simulates API calls with delays when set to `true`.
+## Panel administratora (`ROLE_ADMIN`)
+| Endpoint | Metoda | Opis |
+|----------|--------|------|
+| `/api/admin/complaints?page&size&status&search&sortOrder` | GET | Strona zgłoszeń |
+| `/api/admin/complaints/{id}` | GET / PUT / DELETE | Szczegóły / edycja (`ComplaintUpdateDto`) / usunięcie |
+| `/api/admin/complaints/{id}/status` | PUT | `{ status, comment }` |
+| `/api/admin/complaints/export?status&search` | GET | Eksport CSV |
+| `/api/admin/users?role=` | GET | `[ { id, email, createdAt, reports, role } ]` |
+| `/api/admin/users/{id}` | DELETE | Anonimizacja użytkownika (administratora nie można usunąć) |
+| `/api/admin/departments` | GET / POST | Lista / utworzenie departamentu (`DepartmentDto`) |
+| `/api/admin/departments/{id}` | PUT / DELETE | Edycja / usunięcie |
+| `/api/admin/departments/{id}/api-key` | POST | Generuje klucz API `{ apiKey, warning }` (widoczny raz) |
+| `/api/admin/routing` | GET / PUT | Reguły routingu kategoria → departament |
+| `/api/admin/routing/departments/{code}/complaints`, `/api/admin/inbox/departments/{name}/complaints` | GET | Skrzynka departamentu |
+| `/api/admin/routing/complaints/{id}/status`, `/api/admin/inbox/complaints/{id}/status` | PATCH | Zmiana statusu przez departament |
 
-## Date Format
-Dates should be sent and received in ISO date format (YYYY-MM-DD) for simplicity.
+## Integracje zewnętrzne (`ROLE_INTEGRATION`, klucz API)
+- `GET /api/integration/complaints?status=` – zgłoszenia dla departamentu (model pull).
+- `PATCH /api/integration/complaints/{id}/status` – `{ status, comment }`.
+- Wychodzące: Open311 GeoReport v2, REST push/pull (OAuth2 client credentials lub klucz API), fallback e-mail (SendGrid); adresy walidowane przez `OutboundUrlPolicy` (`INTEGRATION_ALLOWED_HOSTS`).
 
-## Photo Uploads
-Currently, the frontend only sends `photoCount` to the backend. Actual photo upload implementation would require multipart/form-data endpoints if needed in the future.
+## WebSocket
+`/ws/discussions/{complaintId}` – kanał dyskusji (relay wiadomości tekstowych JSON `{ author, text, at }` do wszystkich uczestników tego samego zgłoszenia; wiadomości nie są zapisywane). Połączenia dopuszczone z origin z `CORS_ALLOWED_ORIGINS`. Klient: `src/services/discussionService.js`, komponent `DiscussionPanel` na stronie szczegółów zgłoszenia.

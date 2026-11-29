@@ -64,7 +64,16 @@ export const authService = {
       await delay(600);
       return {};
     }
-    const { data } = await api.post(`/api/auth/confirm-password-reset?token=${token}`, { newPassword });
+    const { data } = await api.post(`/api/auth/confirm-password-reset?token=${encodeURIComponent(token)}`, { newPassword });
+    return data;
+  },
+
+  async changePassword(currentPassword, newPassword) {
+    if (USE_MOCK) {
+      await delay(500);
+      return {};
+    }
+    const { data } = await api.put('/api/users/password', { currentPassword, newPassword });
     return data;
   },
 };

@@ -27,7 +27,7 @@ const RegisterPage = () => {
         if (!form.email) e.email = 'Email jest wymagany.';
         else if (!/\S+@\S+\.\S+/.test(form.email)) e.email = 'Nieprawidłowy format emaila.';
         if (!form.phone) e.phone = 'Numer telefonu jest wymagany.';
-        else if (!/^\+[1-9]\d{6,14}$/.test(form.phone.replace(/[\s\-().]/g, '')))
+        else if (!/^\+[1-9]\d{9,14}$/.test(form.phone.replace(/[\s\-().]/g, '')))
             e.phone = 'Podaj numer z kodem kierunkowym, np. +48123456789.';
         if (!form.firstName) e.firstName = 'Imię jest wymagane.';
         else if (form.firstName.length < 2) e.firstName = 'Imię musi mieć co najmniej 2 znaki.';
