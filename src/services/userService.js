@@ -45,6 +45,15 @@ export const userService = {
     return data;
   },
 
+  async getNotificationPreferences() {
+    if (USE_MOCK) {
+      await delay(300);
+      return null;
+    }
+    const { data } = await api.get('/api/users/notifications');
+    return data;
+  },
+
   async updateNotificationPreferences(preferences) {
     if (USE_MOCK) {
       await delay(500);

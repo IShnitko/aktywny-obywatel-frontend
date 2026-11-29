@@ -24,6 +24,7 @@ import { complaintService } from '../services/complaintService';
 import { adminService } from '../services/adminService';
 import { useAuth } from '../context/AuthContext';
 import { BACKEND_CATEGORY_TO_LABEL } from '../config/reportCategories';
+import DiscussionPanel from '../components/Discussion/DiscussionPanel';
 
 // WF-16: pełna historia zgłoszenia. WF-04 dla gościa — bez danych zgłaszającego.
 
@@ -277,6 +278,8 @@ const ReportDetailPage = () => {
                             ))}
                         </Timeline>
                     </Paper>
+
+                    <DiscussionPanel complaintId={report.id} />
                 </Stack>
             </Container>
 

@@ -14,6 +14,7 @@ vi.mock('../../services/userService', () => ({
     userService: {
         updateProfile: vi.fn().mockResolvedValue({}),
         updateNotificationPreferences: vi.fn().mockResolvedValue({}),
+        getNotificationPreferences: vi.fn().mockResolvedValue(null),
         requestAccountDeletion: vi.fn().mockResolvedValue({})
     }
 }));

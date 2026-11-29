@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
     Container, Box, Tabs, Tab, Paper, Stack, Typography, TextField, Button,
     Switch, FormControlLabel, Dialog, DialogTitle, DialogContent, DialogActions,
@@ -103,9 +103,8 @@ const AccountDataTab = ({ user }) => {
                     <TextField
                         label="Adres email"
                         value={form.email}
-                        onChange={(e) => setForm({ ...form, email: e.target.value })}
-                        error={Boolean(errors.email)}
-                        helperText={errors.email}
+                        disabled
+                        helperText="Zmiana adresu email nie jest obsługiwana."
                         fullWidth
                     />
                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
@@ -196,11 +195,27 @@ const NotificationsTab = () => {
     });
     const [saving, setSaving] = useState(false);
 
+    useEffect(() => {
+        let active = true;
+        userService.getNotificationPreferences()
+            .then((prefs) => {
+                if (!active || !prefs) return;
+                setChannels(prefs.channels);
+                setEvents(prefs.events);
+            })
+            .catch((err) => console.error(err));
+        return () => { active = false; };
+    }, []);
+
     const save = async () => {
         setSaving(true);
         try {
             await userService.updateNotificationPreferences({ channels, events });
-            toast.success('Zapisano ustawienia powiadomień.');
+
+    const save = async () => {
+        setSaving(true);
+        try {
+            await userService.updateNotificationPreferences({ channels, events });            toast.success('Zapisano ustawienia powiadomień.');
         } catch (err) {
             toast.error('Nie udało się zapisać ustawień powiadomień.');
             console.error(err);
