@@ -211,11 +211,7 @@ const NotificationsTab = () => {
         setSaving(true);
         try {
             await userService.updateNotificationPreferences({ channels, events });
-
-    const save = async () => {
-        setSaving(true);
-        try {
-            await userService.updateNotificationPreferences({ channels, events });            toast.success('Zapisano ustawienia powiadomień.');
+            toast.success('Zapisano ustawienia powiadomień.');
         } catch (err) {
             toast.error('Nie udało się zapisać ustawień powiadomień.');
             console.error(err);
