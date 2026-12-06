@@ -30,7 +30,7 @@ const DISTRICT_CENTROIDS = {
     'Psie Pole': [51.15, 17.15],
 };
 
-const MapControls = ({ onZoomRef, onFlyRef }) => {
+const MapControls = ({ onZoomRef }) => {
     const map = useMap();
     useEffect(() => {
         onZoomRef.current = {

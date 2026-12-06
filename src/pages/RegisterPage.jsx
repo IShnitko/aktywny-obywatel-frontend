@@ -5,7 +5,9 @@ import {
     Box, Alert, InputAdornment, IconButton, Link,
     Divider, FormHelperText,
 } from '@mui/material';
-import { Visibility, VisibilityOff, PersonAddOutlined } from '@mui/icons-material';
+import Visibility from '@mui/icons-material/Visibility';
+import VisibilityOff from '@mui/icons-material/VisibilityOff';
+import PersonAddOutlined from '@mui/icons-material/PersonAddOutlined';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
 import { formatName } from '../utils/formatters';

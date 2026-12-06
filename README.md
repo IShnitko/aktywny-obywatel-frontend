@@ -1,16 +1,27 @@
-# React + Vite
+# Aktywny Obywatel – frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Portal mieszkańców (praca dyplomowa, Politechnika Wrocławska): zgłoszenia problemów infrastrukturalnych, mapa, dyskusja na żywo, inicjatywy mieszkańców, gamifikacja, panel administratora i Strefa Urzędnika.
 
-Currently, two official plugins are available:
+Technologie: React 19, Vite 5, Material UI 7, react-router-dom 7, Leaflet (kafle OpenStreetMap / CartoDB, bez kluczy API), STOMP/SockJS, zod, Vitest, Cypress.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Uruchomienie
 
-## React Compiler
+```bash
+npm ci
+npm run dev        # http://localhost:5173 (proxy /api i /ws do backendu)
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Pełna instrukcja (backend, Docker, sekrety): `docs/PROJECT_SETUP.md` w repozytorium backendu. Kontrakt API: `docs/API.md`.
 
-## Expanding the ESLint configuration
+## Skrypty
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+| Polecenie | Opis |
+|-----------|------|
+| `npm run build` | build produkcyjny do `dist/` |
+| `npm run lint` | ESLint |
+| `npx vitest run` | testy jednostkowe (jsdom) |
+| `npx cypress run` | testy E2E (wymagają działającego backendu) |
+
+## Konfiguracja
+
+Zmienne środowiskowe w `.env` (wzór: `.env.example`). `VITE_API_URL` może pozostać pusty przy lokalnym backendzie – dev-serwer przekazuje `/api` i `/ws`.

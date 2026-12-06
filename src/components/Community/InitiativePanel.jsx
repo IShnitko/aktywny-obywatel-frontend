@@ -243,7 +243,6 @@ export default function InitiativePanel({ complaintId, qualified }) {
 
           {/* ---------- Karta planu: Co / Gdzie / Kiedy ---------- */}
           <Box sx={{
-            bgcolor: 'linear-gradient(135deg, rgba(20,184,166,0.08), rgba(124,58,237,0.06))',
             bgcolor: 'rgba(20, 184, 166, 0.06)',
             borderRadius: 'var(--radius-card)',
             border: '1px dashed rgba(20, 184, 166, 0.45)',

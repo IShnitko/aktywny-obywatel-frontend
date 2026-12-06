@@ -83,7 +83,7 @@ describe('Szybkie testy coverage - Schematy i Pomocniki', () => {
             const existing = [mockFilePng, mockFilePng, mockFilePng];
             const newFiles = [mockFilePng];
 
-            const { accepted, errors } = validateNewPhotos(existing, newFiles);
+            const { errors } = validateNewPhotos(existing, newFiles);
             // Naprawiony ciąg znaków (dokładnie taki, jaki zwraca funkcja)
             expect(errors[0]).toContain('Można dodać maksymalnie 3 zdjęcia.');
         });

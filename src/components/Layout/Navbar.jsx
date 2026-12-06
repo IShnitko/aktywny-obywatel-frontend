@@ -128,13 +128,6 @@ const NotificationsMenu = () => {
         return d.toLocaleDateString('pl-PL');
     };
 
-    const openNotification = (notification) => {
-        markRead(notification.id);
-        setAnchorEl(null);
-        // Deep-link: strona zgłoszenia + scroll do dyskusji i podświetlenie wiadomości
-        navigate(`/zgloszenie/${notification.complaintId}#wiadomosc-${notification.messageId}`);
-    };
-
     return (
         <>
             <Tooltip title={t('nav.notifications')}>

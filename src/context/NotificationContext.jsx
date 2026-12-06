@@ -53,16 +53,6 @@ export const NotificationProvider = ({ children }) => {
         setNotifications(loadFromStorage(user?.id));
     }, [user?.id]);
 
-    const persist = useCallback((userId, next) => {
-        const trimmed = next.slice(0, MAX_NOTIFICATIONS);
-        setNotifications(trimmed);
-        try {
-            localStorage.setItem(storageKey(userId), JSON.stringify(trimmed));
-        } catch {
-            // brak miejsca — powiadomienia są opcjonalne
-        }
-    }, []);
-
     // ------------------------------------------------------------------
     // Polling kolejki moderacji — alerty naruszeń dla ADMIN/MODERATOR
     // ------------------------------------------------------------------

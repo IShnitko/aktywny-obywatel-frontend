@@ -17,7 +17,6 @@ import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
 import GavelOutlinedIcon from '@mui/icons-material/GavelOutlined';
 import CampaignOutlinedIcon from '@mui/icons-material/CampaignOutlined';
-import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 
 import ReportPhoto from '../../components/Common/ReportPhoto';
@@ -42,9 +41,8 @@ const STAGE_GROUPS = {
  *  prawdy, z którego korzysta karta zgłoszenia i /inicjatywy. */
 const stageOf = (complaintId) => loadLifecycle(complaintId);
 
-const AdminInitiativesTab = ({ reports, communityIds }) => {
+const AdminInitiativesTab = ({ reports }) => {
     const { tCategory } = useLanguage();
-    const navigate = useNavigate();
     // Reaktywność cyklu życia: każde saveLifecycle() podnosi wersję → klasyfikacja
     // i liczników filtrów przeliczają się natychmiast (bez „Odśwież dane").
     const lifecycleVersion = useLifecycleVersion();

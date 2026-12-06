@@ -4,7 +4,7 @@
 // przez modal + toast (bez window.prompt). Odpowiedzi: cytat nad polem wpisu,
 // wyróżnienie odpowiedzi do mnie (turkusowa belka) i powiadomienia
 // (NotificationContext) z deep-linkiem #wiadomosc-<id>.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import {
   Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle,

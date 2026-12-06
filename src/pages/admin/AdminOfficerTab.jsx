@@ -65,12 +65,6 @@ const REASON_KEYS = {
     NO_SUCH_CASE: 'admin.officer.reasonNoSuchCase',
 };
 
-const jsonBox = {
-    m: 0, p: 1.25, borderRadius: '10px', bgcolor: '#0F172A', color: '#E2E8F0',
-    fontSize: '0.66rem', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-    overflowX: 'auto', maxHeight: 180, whiteSpace: 'pre-wrap', wordBreak: 'break-word',
-};
-
 const AdminOfficerTab = ({ reports, defaultInstitution }) => {
     const { t } = useLanguage();
     const [institutions, setInstitutions] = useState([]);

@@ -4,7 +4,10 @@ import {
     Container, Paper, TextField, Button, Typography,
     Box, Alert, InputAdornment, IconButton, Link, Divider,
 } from '@mui/material';
-import { Visibility, VisibilityOff, LockOutlined, AdminPanelSettingsOutlined } from '@mui/icons-material';
+import Visibility from '@mui/icons-material/Visibility';
+import VisibilityOff from '@mui/icons-material/VisibilityOff';
+import LockOutlined from '@mui/icons-material/LockOutlined';
+import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { DEMO_ADMIN } from '../config/demoAdmin';

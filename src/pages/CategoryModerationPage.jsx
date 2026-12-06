@@ -25,7 +25,6 @@ const SuggestionCard = ({ suggestion, dbCategories, onReject }) => {
     const [editing, setEditing] = useState({ name: suggestion.name, description: suggestion.description });
     const [dirty, setDirty] = useState(false);
     const [saving, setSaving] = useState(false);
-    const [expanded, setExpanded] = useState(false);
 
     // Automatyczna podpowiedź systemu: czy w bazie istnieje podobna kategoria?
     const similar = useMemo(

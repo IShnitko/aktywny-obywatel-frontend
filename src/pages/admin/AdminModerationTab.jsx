@@ -16,10 +16,8 @@ import toast from 'react-hot-toast';
 import { communityService } from '../../services/communityService';
 import { categorySuggestionService } from '../../services/categorySuggestionService';
 import { setProposalStatus } from '../../services/adminCacheStore';
-import { useLanguage } from '../../i18n/LanguageContext';
 
 const AdminModerationTab = ({ proposals = [] } = {}) => {
-    const { t, tStatus } = useLanguage();
     const [queue, setQueue] = useState([]);
     const [log, setLog] = useState([]);
     const [loading, setLoading] = useState(true);
