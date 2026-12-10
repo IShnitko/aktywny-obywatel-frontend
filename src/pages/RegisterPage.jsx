@@ -72,9 +72,15 @@ const RegisterPage = () => {
                 navigate('/logowanie');
             }
         } catch (err) {
+            const status = err.response?.status;
+            let fallback = 'Nie udało się utworzyć konta. Spróbuj ponownie.';
+            if (!err.response) fallback = 'Brak połączenia z serwerem. Sprawdź, czy backend działa.';
+            else if (status === 403) fallback = 'Żądanie odrzucone (403, token CSRF). Odśwież stronę i spróbuj ponownie.';
+            else if (status === 429) fallback = 'Zbyt wiele prób. Odczekaj minutę i spróbuj ponownie.';
+            else if (status >= 500) fallback = `Błąd serwera (${status}). Sprawdź logi backendu.`;
             const msg = err.response?.data?.error
                 || err.response?.data?.message
-                || 'Nie udało się utworzyć konta. Spróbuj ponownie.';
+                || fallback;
             setErrors({ general: msg });
         } finally {
             setLoading(false);
